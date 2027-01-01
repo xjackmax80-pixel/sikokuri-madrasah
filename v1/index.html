@@ -135,5 +135,10 @@ function randomCode(){const b=new Uint8Array(24);crypto.getRandomValues(b);retur
 $("makeInvite").onclick=async()=>{const code=randomCode(),days=Number($("inviteExpiry").value),expires=new Date(Date.now()+days*86400000).toISOString(),role=$("inviteRole").value;const {error}=await supabase.rpc("create_madrasah_invite",{p_madrasah_id:activeMembership.madrasah_id,p_role:role,p_code:code,p_expires_at:expires});if(error)return msg("globalMessage",error.message,"error");$("inviteCodeOut").textContent=code;$("inviteResult").classList.remove("hidden");msg("globalMessage","Kode undangan dibuat. Bagikan dengan aman kepada satu orang yang dituju.","")};
 $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText($("inviteCodeOut").textContent);msg("globalMessage","Kode undangan disalin.","")}catch{msg("globalMessage","Salin kode secara manual.","error")}};
 async function loadMembers(){if(!activeMembership)return;if(activeMembership.role!=="head"){$("memberList").innerHTML='<p class="muted">Daftar lengkap anggota hanya dapat dilihat kepala madrasah.</p>';return}const {data,error}=await supabase.rpc("list_madrasah_members",{p_madrasah_id:activeMembership.madrasah_id});if(error){$("memberList").textContent=error.message;return}$("memberList").innerHTML=(data||[]).map(m=>'<div class="plan"><b>'+safe(m.full_name||"Nama belum diisi")+'</b><p>'+safe(roleName(m.role))+' · ID pengguna: '+safe(String(m.user_id).slice(0,8))+'… · Bergabung: '+safe(new Date(m.created_at).toLocaleDateString("id-ID"))+'</p></div>').join("")||'<p class="muted">Belum ada anggota.</p>'}
-const saved=config();if(saved){$("projectUrl").value=saved.url;$("publishableKey").value=saved.key;connect()}else showConfig();
+// Publishable key is designed for browser use; table access remains protected by RLS.
+const DEFAULT_CONFIG={url:"https://fmrzlprentdpehjgembm.supabase.co",key:"sb_publishable_oAo9WElVW0z71i0dPmW1bQ_H2Etxpgu"};
+const saved=config()||DEFAULT_CONFIG;
+$("projectUrl").value=saved.url;
+$("publishableKey").value=saved.key;
+connect();
 </script></body></html>
