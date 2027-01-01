@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#145a45"><title>SIKOKURI v1.0 — Akun Madrasah</title>
 <style>
-:root{--g:#145a45;--g2:#eaf4ee;--ink:#1f3027;--muted:#66766c;--line:#dce6df;--bg:#f4f7f5;--white:#fff;--amber:#fff4d8;--red:#9b3434}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}header{background:linear-gradient(120deg,#104936,#23775a);color:white;padding:22px max(18px,calc((100vw - 1080px)/2))}header h1{margin:0;font-size:26px;letter-spacing:.03em}header p{margin:3px 0 0;color:#e1eee6}.wrap{max-width:1080px;margin:22px auto;padding:0 16px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.hidden{display:none!important}.muted{color:var(--muted)}h2{font-size:21px;margin:0 0 5px}h3{font-size:17px;margin:18px 0 8px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.field{display:flex;flex-direction:column;gap:5px;margin:10px 0}label{font-size:13px;font-weight:650}input,select,textarea{width:100%;font:inherit;padding:10px 11px;border:1px solid #cad7ce;border-radius:8px;background:#fff;color:var(--ink)}textarea{min-height:92px;resize:vertical}.btn{border:1px solid var(--g);background:var(--g);color:#fff;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}.btn.alt{background:#fff;color:var(--g)}.btn.danger{background:#fff;color:var(--red);border-color:#e3baba}.btn:disabled{opacity:.5;cursor:not-allowed}.note{padding:12px;background:var(--g2);border-left:4px solid #579477;border-radius:7px;margin:12px 0}.warn{background:var(--amber);border-left-color:#bd8b25;color:#604b1a}.error{background:#fff0f0;border-left-color:#c65a5a;color:#7c2525}.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:var(--g2);color:var(--g);font-size:12px;font-weight:700}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button{border:1px solid var(--line);border-radius:20px;background:white;padding:8px 12px;cursor:pointer}.tabs button.active{background:var(--g2);color:var(--g);border-color:#a8c8b5;font-weight:700}.plan{border:1px solid var(--line);padding:13px;border-radius:10px;margin:10px 0}.plan h4{margin:0 0 3px}.plan p{margin:3px 0;color:var(--muted);font-size:13px}.small{font-size:12px}.status{font-weight:700;color:var(--g)}.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.codebox{font:600 17px ui-monospace,monospace;background:#f5f7f5;padding:12px;border-radius:8px;overflow-wrap:anywhere}.rule{height:1px;background:var(--line);margin:14px 0}footer{max-width:1080px;margin:0 auto 28px;padding:0 16px;color:var(--muted);font-size:12px}@media(max-width:680px){.fieldgrid{grid-template-columns:1fr}.wide{grid-column:auto}.topline{align-items:flex-start}}
+:root{--g:#145a45;--g2:#eaf4ee;--ink:#1f3027;--muted:#66766c;--line:#dce6df;--bg:#f4f7f5;--white:#fff;--amber:#fff4d8;--red:#9b3434}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}header{background:linear-gradient(120deg,#104936,#23775a);color:white;padding:22px max(18px,calc((100vw - 1080px)/2))}header h1{margin:0;font-size:26px;letter-spacing:.03em}header p{margin:3px 0 0;color:#e1eee6}.wrap{max-width:1080px;margin:22px auto;padding:0 16px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.hidden{display:none!important}.muted{color:var(--muted)}h2{font-size:21px;margin:0 0 5px}h3{font-size:17px;margin:18px 0 8px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.field{display:flex;flex-direction:column;gap:5px;margin:10px 0}label{font-size:13px;font-weight:650}input,select,textarea{width:100%;font:inherit;padding:10px 11px;border:1px solid #cad7ce;border-radius:8px;background:#fff;color:var(--ink)}textarea{min-height:92px;resize:vertical}.btn{border:1px solid var(--g);background:var(--g);color:#fff;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}.btn.alt{background:#fff;color:var(--g)}.btn.danger{background:#fff;color:var(--red);border-color:#e3baba}.btn:disabled{opacity:.5;cursor:not-allowed}.note{padding:12px;background:var(--g2);border-left:4px solid #579477;border-radius:7px;margin:12px 0}.warn{background:var(--amber);border-left-color:#bd8b25;color:#604b1a}.error{background:#fff0f0;border-left-color:#c65a5a;color:#7c2525}.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:var(--g2);color:var(--g);font-size:12px;font-weight:700}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button{border:1px solid var(--line);border-radius:20px;background:white;padding:8px 12px;cursor:pointer}.tabs button.active{background:var(--g2);color:var(--g);border-color:#a8c8b5;font-weight:700}.plan{border:1px solid var(--line);padding:13px;border-radius:10px;margin:10px 0}.plan h4{margin:0 0 3px}.plan p{margin:3px 0;color:var(--muted);font-size:13px}.small{font-size:12px}.status{font-weight:700;color:var(--g)}.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.codebox{font:600 17px ui-monospace,monospace;background:#f5f7f5;padding:12px;border-radius:8px;overflow-wrap:anywhere}.role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.role-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;color:var(--ink);font:inherit;cursor:pointer;min-height:160px}.role-card:hover,.role-card:focus{border-color:#78a991;background:#f5faf6;outline:2px solid #d8eadf}.role-card b{color:var(--g);font-size:16px}.role-card span:last-child{font-size:13px;color:var(--muted);line-height:1.45}.role-icon{font-size:27px}.roleFlow{margin-top:14px}@media(max-width:760px){.role-grid{grid-template-columns:1fr}.role-card{min-height:0}}.rule{height:1px;background:var(--line);margin:14px 0}footer{max-width:1080px;margin:0 auto 28px;padding:0 16px;color:var(--muted);font-size:12px}@media(max-width:680px){.fieldgrid{grid-template-columns:1fr}.wide{grid-column:auto}.topline{align-items:flex-start}}
 </style></head><body>
 <header><h1>SIKOKURI v1.0</h1><p>Sistem Informasi Perencanaan Kokurikuler Madrasah · Akun dan Ruang Kerja</p></header>
 <div class="wrap">
@@ -18,11 +18,37 @@
 <div class="field"><label>Kata sandi</label><input id="password" type="password" autocomplete="current-password"></div>
 <div class="row"><button class="btn" id="authAction">Masuk</button><button class="btn alt" id="forgot">Lupa kata sandi</button></div>
 <div id="authMessage" class="note hidden"></div><div class="rule"></div><button id="editConfig" class="btn alt small">Ubah konfigurasi database</button></section>
-<section id="appCard" class="card hidden"><div class="topline"><div><h2>Ruang kerja SIKOKURI</h2><div class="muted small" id="userEmail"></div></div><div class="row" style="flex:0 0 auto"><button class="btn alt" id="refresh">Muat ulang</button><button class="btn danger" id="logout">Keluar</button></div></div>
+<section id="appCard" class="card hidden"><div class="topline"><div><h2>Ruang kerja SIKOKURI</h2><div class="muted small" id="userEmail"></div></div><div class="row" style="flex:0 0 auto"><button class="btn alt" id="refresh">Muat ulang</button><button class="btn alt" id="switchRole">Pilih peran</button><button class="btn danger" id="logout">Keluar</button></div></div>
 <div id="globalMessage" class="note hidden"></div>
-<section id="workspaceSetup" class="hidden"><h3>Mulai menggunakan SIKOKURI</h3><p class="muted">Buat ruang madrasah baru atau bergabung dengan kode undangan dari kepala madrasah.</p>
-<div class="fieldgrid"><div><h3>Buat ruang madrasah</h3><div class="field"><label>Nama madrasah</label><input id="newSchoolName"></div><div class="field"><label>Jenjang</label><select id="newSchoolLevel"><option>MI</option><option>RA</option></select></div><div class="field"><label>NSM (opsional)</label><input id="newSchoolNsm"></div><div class="field"><label>Alamat (opsional)</label><input id="newSchoolAddress"></div><button class="btn" id="createSchool">Buat ruang madrasah</button><p class="small muted">Pembuat ruang otomatis mendapat peran Kepala Madrasah pada ruang baru tersebut.</p></div>
-<div><h3>Gabung dengan undangan</h3><div class="field"><label>Kode undangan</label><input id="joinCode" placeholder="Tempel kode dari kepala madrasah"></div><button class="btn alt" id="joinSchool">Gabung ke madrasah</button><p class="small muted">Kode undangan hanya dapat digunakan satu kali dan memiliki masa berlaku.</p></div></div></section>
+<section id="roleChooser" class="hidden">
+<h3>Selamat datang di SIKOKURI</h3>
+<p class="muted">Pilih jalur sesuai tugas Bapak/Ibu. Pilihan ini menentukan alur masuk, sedangkan hak akses tetap diverifikasi oleh sistem.</p>
+<div class="role-grid">
+<button type="button" class="role-card" data-role-choice="head"><span class="role-icon">🏫</span><b>Kepala Madrasah</b><span>Membuat ruang madrasah atau membuka ruang yang sudah dikelola.</span></button>
+<button type="button" class="role-card" data-role-choice="teacher"><span class="role-icon">📘</span><b>Guru</b><span>Bergabung ke madrasah menggunakan kode undangan Guru.</span></button>
+<button type="button" class="role-card" data-role-choice="supervisor"><span class="role-icon">📋</span><b>Pengawas Madrasah</b><span>Bergabung menggunakan kode undangan khusus Pengawas.</span></button>
+</div>
+<p class="small muted">Jangan memilih peran berdasarkan keinginan saja. Peran Guru dan Pengawas harus sesuai dengan undangan dari Kepala Madrasah.</p>
+</section>
+<section id="roleFlow" class="card hidden">
+<div class="topline"><div><span class="pill" id="selectedRoleLabel">Peran</span><p class="muted small" id="selectedRoleHelp"></p></div><button type="button" class="btn alt" id="backToRoles">Ganti peran</button></div>
+<div id="headFlow" class="hidden">
+<h3>Buat ruang madrasah</h3>
+<p class="muted">Pembuat ruang baru otomatis menjadi Kepala Madrasah pada ruang tersebut.</p>
+<div class="fieldgrid"><div class="field wide"><label>Nama madrasah</label><input id="newSchoolName" placeholder="Nama resmi madrasah"></div>
+<div class="field"><label>Jenjang</label><select id="newSchoolLevel"><option value="MI">MI</option><option value="RA">RA</option></select></div>
+<div class="field"><label>NSM (opsional)</label><input id="newSchoolNsm"></div>
+<div class="field wide"><label>Alamat (opsional)</label><input id="newSchoolAddress"></div></div>
+<button class="btn" id="createSchool">Buat ruang madrasah</button>
+</div>
+<div id="inviteFlow" class="hidden">
+<h3 id="inviteFlowHeading">Gabung dengan undangan</h3>
+<p class="muted" id="inviteFlowDescription">Masukkan kode undangan dari Kepala Madrasah.</p>
+<div class="field"><label>Kode undangan</label><input id="joinCode" placeholder="Tempel kode undangan di sini" autocomplete="off"></div>
+<button class="btn" id="joinSchool">Gabung ke madrasah</button>
+<p class="small muted">Kode undangan hanya dapat digunakan satu kali dan harus sesuai dengan peran yang dipilih.</p>
+</div>
+</section>
 <section id="workspace" class="hidden"><div class="field"><label>Madrasah aktif</label><select id="schoolSelect"></select></div><div class="topline"><div><span class="pill" id="rolePill">Peran</span><span class="muted small" id="schoolMeta"></span></div></div>
 <div class="tabs"><button data-view="plans" class="active">Dokumen perencanaan</button><button data-view="members">Anggota & undangan</button></div>
 <section id="plansView"><div id="newPlanArea" class="card"><h3 id="editorHeading">Buat dokumen perencanaan</h3><input type="hidden" id="planId">
@@ -43,7 +69,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $ = id => document.getElementById(id);
 const cfgKey="sikokuri_supabase_public_config_v1";
-let supabase=null, currentUser=null, memberships=[], activeMembership=null, plans=[], selectedPlanId=null, authMode="login", activeView="plans";
+let supabase=null, currentUser=null, memberships=[], activeMembership=null, plans=[], selectedPlanId=null, authMode="login", activeView="plans", selectedRole=null;
 function msg(id,text,type){const el=$(id);el.textContent=text;el.classList.remove("hidden","warn","error");if(type)el.classList.add(type);el.classList.remove(type==="error"?"warn":"error")}
 function clearMsg(id){$(id).classList.add("hidden")}
 function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -81,8 +107,11 @@ $("authAction").onclick=async()=>{
  }catch(e){msg("authMessage",e.message||"Permintaan autentikasi gagal.","error")}finally{$("authAction").disabled=false}
 };
 $("forgot").onclick=async()=>{const email=$("email").value.trim();if(!email)return msg("authMessage","Isi email terlebih dahulu.","error");const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});msg("authMessage",error?error.message:"Tautan pemulihan kata sandi dikirim bila email terdaftar.",error?"error":"")};
-$("logout").onclick=async()=>{await supabase.auth.signOut();currentUser=null;memberships=[];$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden")};
-$("refresh").onclick=loadWorkspace;
+$("logout").onclick=async()=>{await supabase.auth.signOut();currentUser=null;memberships=[];selectedRole=null;$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden")};
+$("refresh").onclick=async()=>{const role=selectedRole;await loadWorkspace();if(role)await openRole(role)};
+$("switchRole").onclick=showRoleChooser;
+$("backToRoles").onclick=showRoleChooser;
+document.querySelectorAll("[data-role-choice]").forEach(button=>button.addEventListener("click",()=>openRole(button.dataset.roleChoice)));
 async function loadWorkspace(){
  if(!currentUser||!supabase)return;
  $("authCard").classList.add("hidden");$("appCard").classList.remove("hidden");$("userEmail").textContent=currentUser.email||"Pengguna masuk";
@@ -91,18 +120,66 @@ async function loadWorkspace(){
   if(error)throw error;
   memberships=[];
   for(const m of data||[]){const q=await supabase.from("madrasahs").select("id,name,level,nsm,address").eq("id",m.madrasah_id).single();if(!q.error)memberships.push({...m,madrasah:q.data})}
-  $("workspaceSetup").classList.toggle("hidden",memberships.length>0);$("workspace").classList.toggle("hidden",memberships.length===0);
-  if(memberships.length){const previous=$("schoolSelect").value;populateSchoolSelect();const chosen=memberships.find(m=>m.madrasah_id===previous)||memberships[0];$("schoolSelect").value=chosen.madrasah_id;await chooseSchool(chosen.madrasah_id)}
+  $("roleChooser").classList.remove("hidden");
+  $("roleFlow").classList.add("hidden");
+  $("workspace").classList.add("hidden");
+  selectedRole=null;
   clearMsg("globalMessage");
  }catch(e){msg("globalMessage","Belum dapat memuat ruang kerja: "+e.message,"error")}
 }
-function populateSchoolSelect(){$("schoolSelect").innerHTML=memberships.map(m=>'<option value="'+safe(m.madrasah_id)+'">'+safe(m.madrasah.name)+' ('+safe(m.madrasah.level)+')</option>').join("")}
+function showRoleChooser(){
+ selectedRole=null;
+ $("roleChooser").classList.remove("hidden");
+ $("roleFlow").classList.add("hidden");
+ $("workspace").classList.add("hidden");
+ clearMsg("globalMessage");
+}
+async function openRole(role){
+ if(!["head","teacher","supervisor"].includes(role))return;
+ selectedRole=role;
+ $("roleChooser").classList.add("hidden");
+ $("roleFlow").classList.add("hidden");
+ $("workspace").classList.add("hidden");
+ clearMsg("globalMessage");
+ const matches=memberships.filter(m=>m.role===role);
+ if(matches.length){
+  populateSchoolSelect(matches);
+  $("schoolSelect").value=matches[0].madrasah_id;
+  $("workspace").classList.remove("hidden");
+  await chooseSchool(matches[0].madrasah_id);
+  return;
+ }
+ $("roleFlow").classList.remove("hidden");
+ $("headFlow").classList.toggle("hidden",role!=="head");
+ $("inviteFlow").classList.toggle("hidden",role==="head");
+ const labels={head:"Kepala Madrasah",teacher:"Guru",supervisor:"Pengawas Madrasah"};
+ $("selectedRoleLabel").textContent=labels[role];
+ $("selectedRoleHelp").textContent=role==="head"?"Buat ruang baru untuk madrasah yang Bapak/Ibu pimpin.":role==="teacher"?"Masukkan kode undangan Guru yang diberikan Kepala Madrasah.":"Masukkan kode undangan Pengawas yang diberikan Kepala Madrasah.";
+ $("inviteFlowHeading").textContent=role==="teacher"?"Gabung sebagai Guru":"Gabung sebagai Pengawas";
+ $("inviteFlowDescription").textContent=role==="teacher"?"Gunakan kode undangan dengan peran Guru.":"Gunakan kode undangan khusus Pengawas Madrasah.";
+}
+function populateSchoolSelect(list=memberships){$("schoolSelect").innerHTML=list.map(m=>'<option value="'+safe(m.madrasah_id)+'">'+safe(m.madrasah.name)+' ('+safe(m.madrasah.level)+')</option>').join("")}
 $("schoolSelect").onchange=()=>chooseSchool($("schoolSelect").value);
-async function chooseSchool(id){activeMembership=memberships.find(m=>m.madrasah_id===id);if(!activeMembership)return;$("rolePill").textContent=roleName(activeMembership.role);$("schoolMeta").textContent=" · "+activeMembership.madrasah.level+" · "+(activeMembership.madrasah.nsm||"tanpa NSM");$("newPlanArea").classList.toggle("hidden",activeMembership.role!=="teacher");$("headInvite").classList.toggle("hidden",activeMembership.role!=="head");await Promise.all([loadPlans(),loadMembers()])}
+async function chooseSchool(id){activeMembership=memberships.find(m=>m.madrasah_id===id);if(!activeMembership)return;selectedRole=activeMembership.role;$("rolePill").textContent=roleName(activeMembership.role);$("schoolMeta").textContent=" · "+activeMembership.madrasah.level+" · "+(activeMembership.madrasah.nsm||"tanpa NSM");$("newPlanArea").classList.toggle("hidden",activeMembership.role!=="teacher");$("headInvite").classList.toggle("hidden",activeMembership.role!=="head");await Promise.all([loadPlans(),loadMembers()])}
 function roleName(r){return ({teacher:"Guru",head:"Kepala Madrasah",supervisor:"Pengawas"})[r]||r}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{activeView=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));$("plansView").classList.toggle("hidden",activeView!=="plans");$("membersView").classList.toggle("hidden",activeView!=="members")});
-$("createSchool").onclick=async()=>{const name=$("newSchoolName").value.trim();if(!name)return msg("globalMessage","Nama madrasah wajib diisi.","error");const {data,error}=await supabase.rpc("create_madrasah",{p_name:name,p_level:$("newSchoolLevel").value,p_nsm:$("newSchoolNsm").value.trim()||null,p_address:$("newSchoolAddress").value.trim()||null});if(error)return msg("globalMessage",error.message,"error");msg("globalMessage","Ruang madrasah berhasil dibuat. Akun ini menjadi Kepala Madrasah.","");await loadWorkspace()};
-$("joinSchool").onclick=async()=>{const code=$("joinCode").value.trim();if(!code)return msg("globalMessage","Masukkan kode undangan.","error");const {data,error}=await supabase.rpc("join_by_invite",{p_code:code});if(error)return msg("globalMessage",error.message,"error");$("joinCode").value="";msg("globalMessage","Berhasil bergabung ke ruang madrasah.","");await loadWorkspace()};
+$("createSchool").onclick=async()=>{
+ if(selectedRole!=="head")return msg("globalMessage","Pilih jalur Kepala Madrasah terlebih dahulu.","error");
+ const name=$("newSchoolName").value.trim();if(!name)return msg("globalMessage","Nama madrasah wajib diisi.","error");
+ const {data,error}=await supabase.rpc("create_madrasah",{p_name:name,p_level:$("newSchoolLevel").value,p_nsm:$("newSchoolNsm").value.trim()||null,p_address:$("newSchoolAddress").value.trim()||null});
+ if(error)return msg("globalMessage",error.message,"error");
+ msg("globalMessage","Ruang madrasah berhasil dibuat. Akun ini menjadi Kepala Madrasah.","");
+ await loadWorkspace();await openRole("head");
+};
+$("joinSchool").onclick=async()=>{
+ if(!["teacher","supervisor"].includes(selectedRole))return msg("globalMessage","Pilih jalur Guru atau Pengawas terlebih dahulu.","error");
+ const code=$("joinCode").value.trim();if(!code)return msg("globalMessage","Masukkan kode undangan.","error");
+ const {data,error}=await supabase.rpc("join_by_invite",{p_code:code,p_expected_role:selectedRole});
+ if(error)return msg("globalMessage",error.message,"error");
+ $("joinCode").value="";
+ msg("globalMessage","Berhasil bergabung ke madrasah sebagai "+(selectedRole==="teacher"?"Guru":"Pengawas")+".","");
+ await loadWorkspace();await openRole(selectedRole);
+};
 function collectPayload(){return {theme:$("planTheme").value.trim(),dimensions:$("planDimensions").value.trim(),goals:$("planGoals").value.trim(),time:$("planTime").value.trim(),assessment:$("planAssessment").value.trim(),activities:$("planActivities").value.trim()}}
 function clearEditor(){$("planId").value="";$("planTitle").value="";$("planYear").value="";$("planTheme").value="";$("planDimensions").value="";$("planGoals").value="";$("planTime").value="";$("planAssessment").value="";$("planActivities").value="";$("editorHeading").textContent="Buat dokumen perencanaan";selectedPlanId=null}
 $("clearPlan").onclick=clearEditor;
