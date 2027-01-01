@@ -1,75 +1,60 @@
-# Menyiapkan Supabase untuk SIKOKURI v1.0
+# Panduan aktivasi SIKOKURI v1.0
 
-Panduan ini dilakukan oleh pemilik proyek satu kali sebelum akun madrasah dapat digunakan.
+Proyek Supabase untuk SIKOKURI sudah dibuat dan database awalnya sudah dipasang.
 
-## 1. Buat proyek Supabase
+- Project: `sikokuri-madrasah`
+- Region: Singapore (`ap-southeast-1`)
+- Project URL: `https://fmrzlprentdpehjgembm.supabase.co`
+- Aplikasi: https://xjackmax80-pixel.github.io/sikokuri-madrasah/v1/
 
-1. Buka https://supabase.com/dashboard dan masuk/daftar.
-2. Buat organisasi atau pilih organisasi yang sudah ada.
-3. Klik **New project**.
-4. Nama proyek: **sikokuri-madrasah**.
-5. Buat database password yang kuat dan simpan di password manager.
-6. Pilih region yang dekat dengan pengguna Indonesia bila tersedia.
-7. Tunggu sampai proyek siap.
+Halaman aplikasi sudah dihubungkan menggunakan **Publishable key**. Kunci tersebut memang dirancang untuk digunakan di browser; akses data tetap dibatasi oleh Row Level Security (RLS). Tidak ada Secret key atau `service_role` key di frontend.
 
-## 2. Siapkan database
+## 1. Langkah yang masih perlu dilakukan pemilik proyek
 
-1. Buka proyek Supabase.
-2. Pilih **SQL Editor**.
-3. Klik **New query**.
-4. Buka file `supabase/schema.sql` di repository ini.
-5. Salin seluruh isinya, tempel ke SQL Editor, lalu tekan **Run**.
-6. Pastikan query selesai tanpa error.
+Buka Supabase Dashboard dan pilih proyek **sikokuri-madrasah**.
 
-Script tersebut membuat tabel profil, madrasah, anggota madrasah, undangan, dokumen perencanaan, serta riwayat aktivitas. Row Level Security (RLS) diterapkan untuk membatasi data setiap madrasah.
+Di menu **Authentication → URL Configuration**, atur:
 
-## 3. Ambil konfigurasi browser
+- **Site URL**: `https://xjackmax80-pixel.github.io/sikokuri-madrasah/`
+- **Redirect URLs**: tambahkan `https://xjackmax80-pixel.github.io/sikokuri-madrasah/v1/`
 
-Buka **Project Settings → API Keys** atau panel **Connect** proyek.
+Di menu **Authentication → Providers → Email**, pastikan penyedia Email aktif. Untuk uji coba, biarkan konfirmasi email tetap aktif agar akun diverifikasi melalui alamat email yang benar-benar dapat diakses.
 
-Salin dua nilai berikut:
-- **Project URL**
-- **Publishable key** (format baru biasanya diawali `sb_publishable_`) atau legacy anon key jika dashboard hanya menampilkan itu.
+## 2. Membuat akun pertama
 
-Masukkan kedua nilai tersebut pada layar konfigurasi aplikasi SIKOKURI v1.
+1. Buka aplikasi SIKOKURI v1 melalui tautan di atas.
+2. Pilih **Daftar akun**.
+3. Isi nama lengkap, email aktif, dan kata sandi minimal 8 karakter.
+4. Periksa email dan ikuti tautan konfirmasi dari Supabase bila diminta.
+5. Kembali ke aplikasi dan pilih **Masuk**.
+6. Buat ruang madrasah dengan nama dan jenjang RA atau MI. Akun pembuat otomatis menjadi **Kepala Madrasah**.
 
-**Jangan pernah masukkan Secret key atau service_role key ke browser, GitHub, atau chat.** Kunci tersebut melewati perlindungan RLS dan hanya boleh digunakan pada server. Publishable key boleh berada di browser, tetapi seluruh tabel yang terekspos tetap harus dilindungi oleh RLS.
+## 3. Mengundang guru dan pengawas
 
-## 4. Atur Auth
+Kepala Madrasah membuka tab **Anggota & undangan**, memilih peran Guru atau Pengawas, lalu membuat kode undangan. Kode bersifat satu kali pakai dan berlaku sesuai pilihan masa berlakunya.
 
-Pada **Authentication → URL Configuration**:
-- Site URL: `https://xjackmax80-pixel.github.io/sikokuri-madrasah/`
-- Tambahkan Redirect URL: `https://xjackmax80-pixel.github.io/sikokuri-madrasah/v1/`
+Guru dan pengawas harus membuat akun masing-masing, masuk, lalu menggunakan kode undangan pada bagian **Gabung dengan undangan**.
 
-Pada **Authentication → Providers → Email**, pastikan Email provider aktif. Bila konfirmasi email diaktifkan, pengguna harus membuka tautan konfirmasi yang dikirim Supabase sebelum masuk.
+Hak akses awal:
+- **Guru**: menyusun, menyimpan, dan mengajukan draf perencanaan.
+- **Kepala Madrasah**: membuat undangan serta menyetujui atau mengembalikan dokumen untuk revisi.
+- **Pengawas**: membaca dokumen madrasah yang diikuti dan menambahkan catatan pembinaan.
 
-Untuk uji coba awal, jangan nonaktifkan perlindungan email hanya demi mempercepat pendaftaran.
+## 4. Struktur database dan keamanan
 
-## 5. Cara memulai akun
+File `supabase/schema.sql` adalah salinan skema database yang dipasang pada proyek. Database memiliki tabel profil, madrasah, keanggotaan, undangan, dokumen kokurikuler, dan riwayat aktivitas.
 
-1. Buka aplikasi SIKOKURI v1.
-2. Masukkan Project URL dan Publishable key.
-3. Buat akun dengan email yang dapat diakses dan kata sandi yang kuat.
-4. Masuk setelah pendaftaran/konfirmasi email.
-5. Pengguna pertama yang membuat ruang madrasah akan menjadi Kepala Madrasah (head) pada madrasah baru itu.
-6. Kepala membuat kode undangan untuk guru atau pengawas.
-7. Pengguna lain mendaftar dengan akun masing-masing, lalu memasukkan kode undangan yang sesuai.
+Semua tabel aplikasi mengaktifkan RLS. Operasi khusus dilakukan melalui fungsi database yang memeriksa identitas akun serta peran/keanggotaan. Fungsi internal pemeriksa keanggotaan ditempatkan pada skema `private`, tidak untuk dipanggil melalui API browser. Beberapa endpoint tindakan di skema `public` sengaja dapat dipanggil oleh pengguna yang sudah login; fungsi-fungsi tersebut melakukan validasi peran dan ruang madrasah di database.
 
-Peran dari kode undangan:
-- Guru: dapat menyusun dan mengajukan dokumen.
-- Pengawas: dapat membaca dokumen madrasah yang diikuti dan memberi catatan pembinaan.
-- Kepala madrasah: dapat memeriksa serta menyetujui atau mengembalikan dokumen untuk revisi.
+**Jangan pernah menaruh Secret key atau `service_role` key di browser, GitHub, atau chat.** Publishable key dapat berada di sisi browser, tetapi bukan pengganti RLS.
 
-## 6. Batasan dan pemeriksaan sebelum pemakaian luas
+## 5. Pengujian sebelum digunakan lebih luas
 
-Versi ini adalah fondasi awal, bukan sistem nasional siap produksi. Sebelum mengundang banyak madrasah:
-- Uji pendaftaran, konfirmasi email, login, logout, dan pemulihan kata sandi.
-- Uji bahwa akun dari Madrasah A tidak dapat membaca Madrasah B.
-- Uji peran guru, kepala, dan pengawas dengan akun terpisah.
-- Tambahkan pencadangan, pemantauan, audit, batas penggunaan, dan prosedur pemulihan.
-- Tinjau kebijakan privasi, perlindungan data anak, dan ketentuan penyimpanan data.
-- Hindari memasukkan data pribadi peserta didik dalam uji coba ini.
+Lakukan uji bertahap menggunakan akun terpisah:
+- Pendaftaran, konfirmasi email, login, logout, dan pemulihan kata sandi.
+- Satu akun Kepala Madrasah, satu Guru, dan satu Pengawas.
+- Pengajuan draf, persetujuan, pengembalian untuk revisi, dan catatan pengawas.
+- Pemisahan data: akun dari Madrasah A tidak boleh membaca atau mengubah data Madrasah B.
+- Pastikan kode undangan hanya dapat digunakan satu kali.
 
-## Keamanan
-
-Aplikasi browser menggunakan Supabase publishable key dengan RLS. Tidak ada service role key di berkas frontend. Fungsi database yang mengubah status dokumen memverifikasi peran dan keanggotaan di sisi database.
+Versi ini masih merupakan fondasi uji coba, belum layanan nasional siap produksi. Tambahkan pencadangan, pemantauan, audit, kebijakan privasi, dan prosedur pengelolaan data sebelum peluncuran luas. Hindari memasukkan data pribadi peserta didik dalam tahap uji coba.
