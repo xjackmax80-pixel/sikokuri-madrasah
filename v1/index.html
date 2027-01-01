@@ -83,7 +83,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $ = id => document.getElementById(id);
 const cfgKey="sikokuri_supabase_public_config_v1";
 const pendingSignupKey="sikokuri_pending_email_confirmation_v1";
-function readPendingSignup(){try{return JSON.parse(localStorage.getItem(pendingSignupKey)||"null")}catch{return null}}
+function readPendingSignup(){
+ try{
+  const item=JSON.parse(localStorage.getItem(pendingSignupKey)||"null");
+  if(item?.created_at&&Date.now()-item.created_at>48*60*60*1000){localStorage.removeItem(pendingSignupKey);return null}
+  return item;
+ }catch{return null}
+}
 const initialHashParams=new URLSearchParams(location.hash.replace(/^#/,""));
 const initialQueryParams=new URLSearchParams(location.search);
 let verificationReturnPending =
@@ -91,6 +97,8 @@ let verificationReturnPending =
   (initialQueryParams.has("code") && ["signup","email"].includes(initialQueryParams.get("type"))) ||
   (initialQueryParams.has("code") && !!readPendingSignup());
 let verificationFinishRunning=false;
+let authListenerReady=false;
+let ignoreVerificationSignout=false;
 let supabase=null, currentUser=null, memberships=[], activeMembership=null, plans=[], selectedPlanId=null, authMode="login", activeView="plans", selectedRole=localStorage.getItem("sikokuri_pending_role")||null;
 function msg(id,text,type){const el=$(id);el.textContent=text;el.classList.remove("hidden","warn","error");if(type)el.classList.add(type);el.classList.remove(type==="error"?"warn":"error")}
 function clearMsg(id){$(id).classList.add("hidden")}
@@ -105,8 +113,11 @@ async function finishEmailVerification(user){
  const metadataRole=user?.user_metadata?.registration_role;
  const role=allowedRoles.includes(metadataRole)?metadataRole:(allowedRoles.includes(pending?.role)?pending.role:null);
  verificationReturnPending=false;
+ const canIgnoreSignoutEvent=authListenerReady;
+ if(canIgnoreSignoutEvent)ignoreVerificationSignout=true;
 
  const {error:signOutError}=await supabase.auth.signOut();
+ if(!canIgnoreSignoutEvent)ignoreVerificationSignout=false;
  currentUser=null;
  memberships=[];
  activeMembership=null;
@@ -150,12 +161,14 @@ async function connect(){
   showAuthRolePicker();
  }
  supabase.auth.onAuthStateChange((event,session)=>{setTimeout(async()=>{
+  if(event==="SIGNED_OUT"&&ignoreVerificationSignout){ignoreVerificationSignout=false;return}
   if(event==="INITIAL_SESSION")return;
   if(verificationReturnPending&&session){await finishEmailVerification(session.user);return}
   currentUser=session?.user||null;
   if(currentUser){await loadWorkspace()}
   else{$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()}
  },0)});
+ authListenerReady=true;
 }
 $("connect").onclick=connect;
 $("resetConfig").onclick=()=>{localStorage.removeItem(cfgKey);$("projectUrl").value="";$("publishableKey").value="";showConfig()};
