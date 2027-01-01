@@ -19,6 +19,20 @@ Pilihan ini hanya menentukan alur aplikasi. Pilihan peran tidak otomatis memberi
 - Pengawas harus menggunakan kode undangan Pengawas.
 - Database menolak kode undangan yang tidak cocok dengan peran yang dipilih.
 
+## Alur registrasi berdasarkan peran
+
+1. Pengguna memilih **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah** pada halaman awal.
+2. Pengguna mengisi nama lengkap, email aktif, dan kata sandi, lalu memilih **Daftar akun**.
+3. SIKOKURI menyimpan pilihan jalur pendaftaran dan mengirim email verifikasi.
+4. Pengguna membuka email dan mengeklik tautan verifikasi.
+5. Setelah kembali ke SIKOKURI, aplikasi menampilkan pemberitahuan bahwa email telah diverifikasi dan meminta pengguna **login secara manual**.
+6. Setelah login, sistem melanjutkan ke proses aktivasi sesuai jalur:
+   - **Kepala Madrasah**: mengisi identitas dan membuat ruang madrasah. Akun kemudian menjadi Kepala Madrasah pada ruang tersebut.
+   - **Guru**: memasukkan kode undangan Guru dari Kepala Madrasah. Setelah kode valid, keanggotaan Guru diaktifkan.
+   - **Pengawas Madrasah**: memasukkan kode undangan Pengawas. Setelah kode valid, keanggotaan Pengawas diaktifkan.
+
+Pilihan peran saat pendaftaran dicatat pada tabel internal `private.registration_intents`. Metadata akun hanya membantu aplikasi menampilkan alur. Keputusan hak akses tetap dibuat oleh database berdasarkan catatan internal, status verifikasi email, dan kecocokan kode undangan. Karena itu, memilih Guru tidak dapat digunakan untuk membuat ruang Kepala Madrasah, dan sebaliknya.
+
 ## 1. Langkah yang masih perlu dilakukan pemilik proyek
 
 Buka Supabase Dashboard dan pilih proyek **sikokuri-madrasah**.
@@ -34,12 +48,11 @@ Di menu **Authentication → Providers → Email**, pastikan penyedia Email akti
 
 1. Buka aplikasi SIKOKURI v1 melalui tautan di atas.
 2. Pilih jalur peran terlebih dahulu pada halaman awal.
-3. Pilih **Daftar akun**.
-4. Isi nama lengkap, email aktif, dan kata sandi minimal 8 karakter.
-5. Periksa email dan ikuti tautan konfirmasi dari Supabase bila diminta.
-6. Kembali ke aplikasi melalui tautan yang sama. Pilihan jalur tetap tersimpan pada browser.
-7. Masuk dengan email dan kata sandi yang sudah didaftarkan.
-8. Bila memilih jalur Kepala Madrasah, buat ruang madrasah dengan nama dan jenjang RA atau MI. Akun pembuat otomatis menjadi **Kepala Madrasah**. Bila memilih Guru atau Pengawas, masukkan kode undangan yang sesuai.
+3. Pilih **Daftar akun**, lalu isi nama lengkap, email aktif, dan kata sandi minimal 8 karakter.
+4. Buka email dan klik tautan konfirmasi dari Supabase.
+5. Kembali ke SIKOKURI. Aplikasi akan menyatakan email berhasil diverifikasi dan meminta pengguna login secara manual.
+6. Pilih **Masuk** dan gunakan email serta kata sandi yang sudah didaftarkan.
+7. Lanjutkan aktivasi sesuai peran: Kepala Madrasah membuat ruang madrasah; Guru dan Pengawas memasukkan kode undangan masing-masing.
 
 ## 3. Mengundang guru dan pengawas
 
