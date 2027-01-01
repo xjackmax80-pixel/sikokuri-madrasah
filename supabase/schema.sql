@@ -115,7 +115,7 @@ $$;
 
 create or replace function private.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_role text;
 begin
   insert into public.profiles(user_id,full_name)
@@ -140,7 +140,7 @@ after insert on auth.users for each row execute function private.handle_new_user
 create or replace function public.create_madrasah(
   p_name text,p_level text,p_nsm text default null,p_address text default null
 ) returns uuid language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_id uuid;
   v_role public.member_role;
@@ -193,7 +193,7 @@ create or replace function public.join_by_invite(
   p_expected_role public.member_role
 )
 returns uuid language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_inv public.madrasah_invites%rowtype;
   v_membership_status text;
@@ -367,3 +367,358 @@ grant execute on function public.list_madrasah_members(uuid) to authenticated;
 grant execute on function public.submit_kokurikuler_plan(uuid) to authenticated;
 grant execute on function public.review_kokurikuler_plan(uuid,text,text) to authenticated;
 grant execute on function public.add_supervisor_note(uuid,text) to authenticated;
+
+
+-- Final public RPC wrappers and private action implementations mirror deployed migrations.
+
+CREATE OR REPLACE FUNCTION private.add_supervisor_note_impl(p_plan_id uuid, p_note text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_plan public.kokurikuler_plans%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
+  if nullif(trim(coalesce(p_note,'')),'') is null then
+    raise exception 'Catatan pembinaan wajib diisi.';
+  end if;
+
+  select * into v_plan from public.kokurikuler_plans where id = p_plan_id;
+  if not found then raise exception 'Dokumen tidak ditemukan.'; end if;
+  if v_plan.status not in ('submitted','approved','revision') then
+    raise exception 'Pengawas hanya dapat memberi catatan pada dokumen yang sudah diajukan.';
+  end if;
+  if not private.is_madrasah_member(v_plan.madrasah_id,array['supervisor']::public.member_role[]) then
+    raise exception 'Hanya pengawas yang terdaftar pada madrasah ini yang dapat memberi catatan pembinaan.';
+  end if;
+
+  insert into public.plan_events(plan_id,madrasah_id,actor_id,event_type,note)
+  values(p_plan_id,v_plan.madrasah_id,auth.uid(),'supervisor_note',trim(p_note));
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.create_madrasah_impl(p_name text, p_level text, p_nsm text DEFAULT NULL::text, p_address text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_id uuid;
+  v_role public.member_role;
+begin
+  if auth.uid() is null then
+    raise exception 'Silakan masuk terlebih dahulu.';
+  end if;
+
+  if not exists (
+    select 1 from auth.users u
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  ) then
+    raise exception 'Verifikasi email terlebih dahulu sebelum membuat ruang madrasah.';
+  end if;
+
+  select ri.selected_role into v_role
+  from private.registration_intents ri
+  where ri.user_id = auth.uid()
+  for update;
+
+  if not found or v_role <> 'head' then
+    raise exception 'Akun ini tidak terdaftar melalui jalur Kepala Madrasah.';
+  end if;
+
+  if nullif(trim(coalesce(p_name,'')),'') is null then
+    raise exception 'Nama madrasah wajib diisi.';
+  end if;
+  if p_level is null or p_level not in ('RA','MI') then
+    raise exception 'Jenjang harus RA atau MI.';
+  end if;
+
+  insert into public.madrasahs(name,level,nsm,address,created_by)
+  values(
+    trim(p_name),
+    p_level,
+    nullif(trim(coalesce(p_nsm,'')),''),
+    nullif(trim(coalesce(p_address,'')),''),
+    auth.uid()
+  )
+  returning id into v_id;
+
+  insert into public.madrasah_memberships(madrasah_id,user_id,role,status)
+  values(v_id,auth.uid(),'head','active');
+
+  return v_id;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.create_madrasah_invite_impl(p_madrasah_id uuid, p_role member_role, p_code text, p_expires_at timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
+  if not private.is_madrasah_member(p_madrasah_id,array['head']::public.member_role[]) then
+    raise exception 'Hanya kepala madrasah yang dapat membuat kode undangan.';
+  end if;
+  if p_role is null or p_role not in ('teacher','supervisor') then
+    raise exception 'Peran undangan tidak diizinkan.';
+  end if;
+  if p_code is null or length(trim(p_code)) < 40 then
+    raise exception 'Kode undangan tidak memenuhi ketentuan keamanan.';
+  end if;
+  if p_expires_at is null or p_expires_at <= now()
+     or p_expires_at > now() + interval '90 days' then
+    raise exception 'Masa berlaku undangan harus antara sekarang dan 90 hari.';
+  end if;
+
+  insert into public.madrasah_invites(madrasah_id,invite_code,target_role,expires_at,created_by)
+  values(p_madrasah_id,trim(p_code),p_role,p_expires_at,auth.uid());
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.join_by_invite_impl(p_code text, p_expected_role member_role)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_inv public.madrasah_invites%rowtype;
+  v_membership_status text;
+  v_registration_role public.member_role;
+begin
+  if auth.uid() is null then
+    raise exception 'Silakan masuk terlebih dahulu.';
+  end if;
+
+  if not exists (
+    select 1 from auth.users u
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  ) then
+    raise exception 'Verifikasi email terlebih dahulu sebelum bergabung.';
+  end if;
+
+  if p_code is null or trim(p_code) = '' then
+    raise exception 'Kode undangan wajib diisi.';
+  end if;
+
+  if p_expected_role is null or p_expected_role not in ('teacher','supervisor') then
+    raise exception 'Pilih jalur Guru atau Pengawas untuk menggunakan kode undangan.';
+  end if;
+
+  select ri.selected_role into v_registration_role
+  from private.registration_intents ri
+  where ri.user_id = auth.uid()
+  for update;
+
+  if not found or v_registration_role <> p_expected_role then
+    raise exception 'Peran akun tidak sesuai dengan peran undangan yang dipilih saat registrasi.';
+  end if;
+
+  select * into v_inv
+  from public.madrasah_invites
+  where invite_code = trim(p_code)
+    and consumed_at is null
+    and expires_at > now()
+  for update;
+
+  if not found then
+    raise exception 'Kode undangan tidak valid, sudah digunakan, atau kedaluwarsa.';
+  end if;
+
+  if v_inv.target_role <> p_expected_role then
+    raise exception 'Jenis kode undangan tidak sesuai dengan peran akun. Periksa kembali kode yang diberikan.';
+  end if;
+
+  select m.status into v_membership_status
+  from public.madrasah_memberships m
+  where m.madrasah_id = v_inv.madrasah_id
+    and m.user_id = auth.uid()
+  for update;
+
+  if found and v_membership_status = 'active' then
+    raise exception 'Akun ini sudah menjadi anggota madrasah tersebut.';
+  end if;
+
+  insert into public.madrasah_memberships(madrasah_id,user_id,role,status)
+  values(v_inv.madrasah_id,auth.uid(),v_inv.target_role,'active')
+  on conflict(madrasah_id,user_id)
+  do update set role = excluded.role, status = 'active';
+
+  update public.madrasah_invites
+  set consumed_at = now()
+  where id = v_inv.id;
+
+  return v_inv.madrasah_id;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.list_madrasah_members_impl(p_madrasah_id uuid)
+ RETURNS TABLE(user_id uuid, full_name text, role member_role, created_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if auth.uid() is null
+     or not private.is_madrasah_member(p_madrasah_id,array['head']::public.member_role[]) then
+    raise exception 'Hanya kepala madrasah yang dapat melihat daftar lengkap anggota.';
+  end if;
+
+  return query
+    select m.user_id, coalesce(p.full_name,''), m.role, m.created_at
+    from public.madrasah_memberships m
+    left join public.profiles p on p.user_id = m.user_id
+    where m.madrasah_id = p_madrasah_id and m.status = 'active'
+    order by m.created_at asc;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.review_kokurikuler_plan_impl(p_plan_id uuid, p_decision text, p_note text DEFAULT ''::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_plan public.kokurikuler_plans%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
+  if p_decision is null or p_decision not in ('approved','revision') then
+    raise exception 'Keputusan tidak valid.';
+  end if;
+
+  select * into v_plan from public.kokurikuler_plans where id = p_plan_id for update;
+  if not found then raise exception 'Dokumen tidak ditemukan.'; end if;
+  if not private.is_madrasah_member(v_plan.madrasah_id,array['head']::public.member_role[]) then
+    raise exception 'Hanya kepala madrasah yang dapat memeriksa dan memutuskan dokumen.';
+  end if;
+  if v_plan.status <> 'submitted' then
+    raise exception 'Dokumen belum diajukan atau sudah diproses.';
+  end if;
+
+  update public.kokurikuler_plans
+  set status = p_decision::public.plan_status, updated_at = now()
+  where id = p_plan_id;
+
+  insert into public.plan_events(plan_id,madrasah_id,actor_id,event_type,note)
+  values(p_plan_id,v_plan.madrasah_id,auth.uid(),p_decision,coalesce(p_note,''));
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.submit_kokurikuler_plan_impl(p_plan_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_plan public.kokurikuler_plans%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
+  select * into v_plan from public.kokurikuler_plans where id = p_plan_id for update;
+  if not found then raise exception 'Dokumen tidak ditemukan.'; end if;
+  if v_plan.created_by is distinct from auth.uid() then
+    raise exception 'Hanya guru penyusun yang dapat mengajukan dokumen ini.';
+  end if;
+  if not private.is_madrasah_member(v_plan.madrasah_id,array['teacher']::public.member_role[]) then
+    raise exception 'Akun harus memiliki peran guru aktif pada madrasah ini.';
+  end if;
+  if v_plan.status not in ('draft','revision') then
+    raise exception 'Status dokumen tidak memungkinkan pengajuan.';
+  end if;
+
+  update public.kokurikuler_plans set status = 'submitted', updated_at = now() where id = p_plan_id;
+  insert into public.plan_events(plan_id,madrasah_id,actor_id,event_type,note)
+  values(p_plan_id,v_plan.madrasah_id,auth.uid(),'submitted','Dokumen diajukan oleh guru.');
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.add_supervisor_note(p_plan_id uuid, p_note text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.add_supervisor_note_impl($1,$2); $function$
+;
+
+CREATE OR REPLACE FUNCTION public.create_madrasah(p_name text, p_level text, p_nsm text DEFAULT NULL::text, p_address text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.create_madrasah_impl($1,$2,$3,$4); $function$
+;
+
+CREATE OR REPLACE FUNCTION public.create_madrasah_invite(p_madrasah_id uuid, p_role member_role, p_code text, p_expires_at timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.create_madrasah_invite_impl($1,$2,$3,$4); $function$
+;
+
+CREATE OR REPLACE FUNCTION public.join_by_invite(p_code text, p_expected_role member_role)
+ RETURNS uuid
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.join_by_invite_impl($1,$2); $function$
+;
+
+CREATE OR REPLACE FUNCTION public.list_madrasah_members(p_madrasah_id uuid)
+ RETURNS TABLE(user_id uuid, full_name text, role member_role, created_at timestamp with time zone)
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select * from private.list_madrasah_members_impl($1); $function$
+;
+
+CREATE OR REPLACE FUNCTION public.review_kokurikuler_plan(p_plan_id uuid, p_decision text, p_note text DEFAULT ''::text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.review_kokurikuler_plan_impl($1,$2,$3); $function$
+;
+
+CREATE OR REPLACE FUNCTION public.submit_kokurikuler_plan(p_plan_id uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.submit_kokurikuler_plan_impl($1); $function$
+;
+
+
+-- Privileged implementations are internal; only authenticated sessions can invoke them.
+revoke all on function private.create_madrasah_impl(text,text,text,text) from public,anon;
+revoke all on function private.create_madrasah_invite_impl(uuid,public.member_role,text,timestamptz) from public,anon;
+revoke all on function private.join_by_invite_impl(text,public.member_role) from public,anon;
+revoke all on function private.list_madrasah_members_impl(uuid) from public,anon;
+revoke all on function private.submit_kokurikuler_plan_impl(uuid) from public,anon;
+revoke all on function private.review_kokurikuler_plan_impl(uuid,text,text) from public,anon;
+revoke all on function private.add_supervisor_note_impl(uuid,text) from public,anon;
+grant execute on function private.create_madrasah_impl(text,text,text,text) to authenticated;
+grant execute on function private.create_madrasah_invite_impl(uuid,public.member_role,text,timestamptz) to authenticated;
+grant execute on function private.join_by_invite_impl(text,public.member_role) to authenticated;
+grant execute on function private.list_madrasah_members_impl(uuid) to authenticated;
+grant execute on function private.submit_kokurikuler_plan_impl(uuid) to authenticated;
+grant execute on function private.review_kokurikuler_plan_impl(uuid,text,text) to authenticated;
+grant execute on function private.add_supervisor_note_impl(uuid,text) to authenticated;
+revoke all on function public.create_madrasah(text,text,text,text) from public,anon;
+revoke all on function public.create_madrasah_invite(uuid,public.member_role,text,timestamptz) from public,anon;
+revoke all on function public.join_by_invite(text,public.member_role) from public,anon;
+revoke all on function public.list_madrasah_members(uuid) from public,anon;
+revoke all on function public.submit_kokurikuler_plan(uuid) from public,anon;
+revoke all on function public.review_kokurikuler_plan(uuid,text,text) from public,anon;
+revoke all on function public.add_supervisor_note(uuid,text) from public,anon;
+grant execute on function public.create_madrasah(text,text,text,text) to authenticated;
+grant execute on function public.create_madrasah_invite(uuid,public.member_role,text,timestamptz) to authenticated;
+grant execute on function public.join_by_invite(text,public.member_role) to authenticated;
+grant execute on function public.list_madrasah_members(uuid) to authenticated;
+grant execute on function public.submit_kokurikuler_plan(uuid) to authenticated;
+grant execute on function public.review_kokurikuler_plan(uuid,text,text) to authenticated;
+grant execute on function public.add_supervisor_note(uuid,text) to authenticated;
+notify pgrst, 'reload schema';
