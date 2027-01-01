@@ -1,38 +1,46 @@
 # SIKOKURI
 
-**Sistem Informasi Perencanaan Kokurikuler Madrasah**
+**Sistem Informasi Perencanaan Kokurikuler Madrasah untuk RA dan MI**
 
-Prototipe web untuk membantu guru RA dan MI menyusun perencanaan kokurikuler, meninjau rancangan, serta mensimulasikan alur pengesahan guru, kepala madrasah, dan catatan pembinaan pengawas.
+## Aplikasi
 
-## Fitur prototipe
+- Situs utama: https://xjackmax80-pixel.github.io/sikokuri-madrasah/
+- SIKOKURI v1.0 (akun dan ruang kerja): https://xjackmax80-pixel.github.io/sikokuri-madrasah/v1/
 
-- Form identitas madrasah RA/MI.
-- Delapan dimensi profil lulusan, tema Panca Cinta, dan bentuk kegiatan.
-- Penyusunan tujuan, waktu, pelaksanaan, asesmen, dan tindak lanjut.
-- Mode bantuan otomatis dan bertahap berbasis templat.
-- Pratinjau, cetak/simpan PDF melalui browser, dan unduh dokumen Word sederhana.
-- Simulasi pengajuan guru, persetujuan kepala madrasah, dan catatan pembinaan pengawas.
+## Status pembangunan
 
-## Batasan penting
+### Prototipe awal
+- Form identitas, dimensi profil lulusan, tema, tujuan, waktu, pelaksanaan, asesmen, dan pratinjau.
+- Simulasi mode bantuan otomatis dan bertahap.
+- Simulasi alur guru, kepala madrasah, dan pengawas.
+- Penyimpanan lokal browser.
 
-- Mode otomatis dan bertahap saat ini **belum terhubung ke model AI**; usulan disusun dengan templat JavaScript di browser.
-- Penyimpanan draf memakai `localStorage`, sehingga hanya tersimpan di browser/perangkat yang digunakan.
-- Alur pengesahan merupakan simulasi pada satu perangkat; belum ada login, role-based access, notifikasi, tanda tangan digital, atau sinkronisasi antar pengguna.
-- Jangan masukkan data pribadi atau sensitif peserta didik.
+### Fondasi v1.0
+- Halaman pendaftaran dan login menggunakan Supabase Auth setelah konfigurasi proyek.
+- Ruang kerja multi-madrasah dengan peran guru, kepala madrasah, dan pengawas.
+- Kode undangan sekali pakai untuk bergabung pada madrasah.
+- Penyimpanan dokumen perencanaan pada PostgreSQL Supabase.
+- Pengajuan guru, persetujuan/revisi kepala madrasah, dan catatan pembinaan pengawas.
+- Pemisahan akses antarmadrasah menggunakan PostgreSQL Row Level Security (RLS).
 
-## GitHub Pages
+## Langkah aktivasi backend
 
-Repository ini memiliki workflow di `.github/workflows/pages.yml` untuk menerbitkan situs secara otomatis ketika ada perubahan pada branch `main`.
+1. Buat proyek Supabase.
+2. Jalankan SQL dari `supabase/schema.sql` di SQL Editor.
+3. Atur Site URL dan Redirect URL sesuai petunjuk di `docs/setup-supabase.md`.
+4. Masukkan Project URL dan Publishable key pada halaman SIKOKURI v1.
 
-Untuk mengaktifkan publikasi pertama kali:
+Panduan lengkap: [docs/setup-supabase.md](docs/setup-supabase.md).
 
-1. Buka **Settings** pada repository.
-2. Pilih **Pages** di menu samping.
-3. Pada **Build and deployment**, pilih **GitHub Actions** sebagai Source.
-4. Buka tab **Actions** dan pastikan workflow **Deploy SIKOKURI to GitHub Pages** berjalan.
+## Batasan dan keamanan
 
-Alamat situs yang diharapkan: `https://xjackmax80-pixel.github.io/sikokuri-madrasah/`.
+- Backend belum aktif sampai proyek Supabase milik operator dikonfigurasi.
+- Frontend hanya boleh menggunakan Supabase Publishable key (atau legacy anon key), bukan Secret/service_role key.
+- Semua tabel yang diakses dari browser harus dilindungi RLS. Kebijakan dalam schema SQL membatasi akses data berdasarkan keanggotaan dan peran.
+- Mode AI belum terhubung dengan model AI; usulan dalam prototipe awal berbasis templat.
+- Sebelum penggunaan luas, uji isolasi data antarmadrasah dengan akun terpisah, tambahkan pemulihan kata sandi, pencadangan, pemantauan, audit dan prosedur dukungan.
+- Jangan masukkan data pribadi atau sensitif peserta didik pada fase uji coba.
 
-## Pengembangan berikutnya
+## Penerbitan
 
-Layanan multi-madrasah memerlukan backend, autentikasi, database pusat, otorisasi guru/kepala/pengawas, penyimpanan dokumen, pencadangan, audit trail, dan layanan AI yang diamankan di sisi server. GitHub Pages hanya meng-host versi frontend statis.
+GitHub Pages diterbitkan otomatis oleh workflow `.github/workflows/pages.yml` ketika ada perubahan pada branch `main`.
