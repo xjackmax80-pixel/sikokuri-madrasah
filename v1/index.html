@@ -18,9 +18,9 @@
 <div class="role-grid">
 <button type="button" class="role-card" data-entry-role="head"><span class="role-icon">🏫</span><b>Kepala Madrasah</b><span>Membuat ruang madrasah atau membuka ruang yang sudah dikelola.</span></button>
 <button type="button" class="role-card" data-entry-role="teacher"><span class="role-icon">📘</span><b>Guru</b><span>Masuk sebagai Guru dan bergabung memakai kode undangan.</span></button>
-<button type="button" class="role-card" data-entry-role="supervisor"><span class="role-icon">📋</span><b>Pengawas Madrasah</b><span>Masuk sebagai Pengawas dan bergabung memakai kode undangan khusus.</span></button>
+<button type="button" class="role-card" data-entry-role="supervisor"><span class="role-icon">📋</span><b>Pengawas Madrasah</b><span>Setelah email terverifikasi dan disahkan pengelola SIKOKURI, dapat mengakses seluruh madrasah.</span></button>
 </div>
-<p class="small muted">Peran Guru dan Pengawas harus sesuai dengan undangan dari Kepala Madrasah. Memilih tombol tidak otomatis memberikan hak akses.</p>
+<p class="small muted">Peran ditetapkan saat registrasi dan tidak dapat diganti setelah login. Guru bergabung memakai undangan sekolah; Pengawas menunggu pengesahan satu kali dari pengelola sistem SIKOKURI.</p>
 </div>
 <div id="authFormArea" class="hidden">
 <div class="topline"><div><span class="pill" id="authRoleLabel">Peran dipilih</span></div><button type="button" class="btn alt small" id="changeAuthRole">Ganti peran</button></div>
@@ -59,7 +59,7 @@
 <p class="muted" id="inviteFlowDescription">Masukkan kode undangan dari Kepala Madrasah.</p>
 <div class="field"><label>Kode undangan</label><input id="joinCode" placeholder="Tempel kode undangan di sini" autocomplete="off"></div>
 <button class="btn" id="joinSchool">Gabung ke madrasah</button>
-<p class="small muted">Kode undangan hanya dapat digunakan satu kali dan harus sesuai dengan peran yang dipilih.</p>
+<p class="small muted">Kode undangan Guru hanya dapat digunakan satu kali.</p>
 </div>
 </section>
 <section id="workspace" class="hidden"><div class="field"><label>Madrasah aktif</label><select id="schoolSelect"></select></div><div class="topline"><div><span class="pill" id="rolePill">Peran</span><span class="muted small" id="schoolMeta"></span></div></div>
@@ -72,7 +72,7 @@
 <div class="row"><button class="btn" id="savePlan">Simpan draf</button><button class="btn alt" id="clearPlan">Kosongkan formulir</button></div>
 <p class="small muted">Formulir ini adalah modul awal penyimpanan dokumen. Data tersimpan pada database madrasah aktif.</p></div>
 <h3>Dokumen madrasah</h3><div id="planList"><p class="muted">Memuat dokumen…</p></div></section>
-<section id="membersView" class="hidden"><h3>Keanggotaan dan kode undangan</h3><div id="headInvite" class="card hidden"><p class="muted">Kepala madrasah dapat membuat kode satu kali untuk mengundang guru atau pengawas.</p><div class="fieldgrid"><div class="field"><label>Peran yang diundang</label><select id="inviteRole"><option value="teacher">Guru</option><option value="supervisor">Pengawas</option></select></div><div class="field"><label>Masa berlaku</label><select id="inviteExpiry"><option value="7">7 hari</option><option value="30" selected>30 hari</option><option value="90">90 hari</option></select></div></div><button class="btn" id="makeInvite">Buat kode undangan</button><div id="inviteResult" class="hidden"><p class="small muted">Kirim kode ini hanya kepada orang yang dimaksud. Kode dapat digunakan satu kali.</p><div class="codebox" id="inviteCodeOut"></div><button class="btn alt" id="copyInvite">Salin kode</button></div></div>
+<section id="membersView" class="hidden"><h3>Keanggotaan dan kode undangan</h3><div id="headInvite" class="card hidden"><p class="muted">Kepala madrasah dapat membuat kode undangan satu kali untuk Guru. Pengawas pusat tidak menggunakan undangan per sekolah.</p><div class="fieldgrid"><div class="field"><label>Peran yang diundang</label><select id="inviteRole"><option value="teacher">Guru</option></select></div><div class="field"><label>Masa berlaku</label><select id="inviteExpiry"><option value="7">7 hari</option><option value="30" selected>30 hari</option><option value="90">90 hari</option></select></div></div><button class="btn" id="makeInvite">Buat kode undangan</button><div id="inviteResult" class="hidden"><p class="small muted">Kirim kode ini hanya kepada orang yang dimaksud. Kode dapat digunakan satu kali.</p><div class="codebox" id="inviteCodeOut"></div><button class="btn alt" id="copyInvite">Salin kode</button></div></div>
 <div class="card"><h3>Daftar anggota</h3><div id="memberList"><p class="muted">Memuat anggota…</p></div></div></section>
 </section></section>
 <div class="note warn"><b>Catatan keamanan dan kesiapan:</b> versi ini merupakan fondasi uji coba. Sebelum penggunaan luas, uji pemisahan data antar-madrasah dan seluruh peran menggunakan akun terpisah. Jangan masukkan data pribadi atau sensitif peserta didik.</div>
