@@ -9,6 +9,16 @@ Proyek Supabase untuk SIKOKURI sudah dibuat dan database awalnya sudah dipasang.
 
 Halaman aplikasi sudah dihubungkan menggunakan **Publishable key**. Kunci tersebut memang dirancang untuk digunakan di browser; akses data tetap dibatasi oleh Row Level Security (RLS). Tidak ada Secret key atau `service_role` key di frontend.
 
+## Memilih peran sebelum masuk atau mendaftar
+
+Pada halaman pertama **Akses pengguna**, pengunjung memilih salah satu jalur terlebih dahulu: **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah**. Setelah memilih, pengguna baru dapat memilih **Masuk** atau **Daftar akun**. Pilihan peran disimpan pada browser supaya tetap terbawa ketika pengguna membuka tautan konfirmasi email. Tombol **Ganti peran** tersedia bila pengguna salah memilih.
+
+Pilihan ini hanya menentukan alur aplikasi. Pilihan peran tidak otomatis memberi hak akses:
+- Kepala Madrasah mendapat peran pada madrasah yang dibuatnya.
+- Guru harus menggunakan kode undangan Guru.
+- Pengawas harus menggunakan kode undangan Pengawas.
+- Database menolak kode undangan yang tidak cocok dengan peran yang dipilih.
+
 ## 1. Langkah yang masih perlu dilakukan pemilik proyek
 
 Buka Supabase Dashboard dan pilih proyek **sikokuri-madrasah**.
@@ -23,11 +33,13 @@ Di menu **Authentication → Providers → Email**, pastikan penyedia Email akti
 ## 2. Membuat akun pertama
 
 1. Buka aplikasi SIKOKURI v1 melalui tautan di atas.
-2. Pilih **Daftar akun**.
-3. Isi nama lengkap, email aktif, dan kata sandi minimal 8 karakter.
-4. Periksa email dan ikuti tautan konfirmasi dari Supabase bila diminta.
-5. Kembali ke aplikasi dan pilih **Masuk**.
-6. Buat ruang madrasah dengan nama dan jenjang RA atau MI. Akun pembuat otomatis menjadi **Kepala Madrasah**.
+2. Pilih jalur peran terlebih dahulu pada halaman awal.
+3. Pilih **Daftar akun**.
+4. Isi nama lengkap, email aktif, dan kata sandi minimal 8 karakter.
+5. Periksa email dan ikuti tautan konfirmasi dari Supabase bila diminta.
+6. Kembali ke aplikasi melalui tautan yang sama. Pilihan jalur tetap tersimpan pada browser.
+7. Masuk dengan email dan kata sandi yang sudah didaftarkan.
+8. Bila memilih jalur Kepala Madrasah, buat ruang madrasah dengan nama dan jenjang RA atau MI. Akun pembuat otomatis menjadi **Kepala Madrasah**. Bila memilih Guru atau Pengawas, masukkan kode undangan yang sesuai.
 
 ## 3. Mengundang guru dan pengawas
 
