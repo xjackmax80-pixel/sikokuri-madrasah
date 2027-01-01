@@ -195,7 +195,9 @@ $("authAction").onclick=async()=>{
  if(!supabase)return;
  if(!selectedRole)return msg("authMessage","Pilih peran terlebih dahulu sebelum masuk atau mendaftar.","error");
  const email=$("email").value.trim(),password=$("password").value;
- if(!email||password.length<8){msg("authMessage","Masukkan email dan kata sandi minimal 8 karakter.","error");return}
+ if(!email||!$("email").checkValidity()){msg("authMessage","Masukkan alamat email yang valid.","error");return}
+ if(authMode==="signup"&&!$("fullName").value.trim()){msg("authMessage","Nama lengkap wajib diisi.","error");return}
+ if(password.length<8){msg("authMessage","Kata sandi minimal 8 karakter.","error");return}
  $("authAction").disabled=true;
  try{
   if(authMode==="signup"){
