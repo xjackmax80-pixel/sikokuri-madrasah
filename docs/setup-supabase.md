@@ -9,15 +9,17 @@ Proyek Supabase untuk SIKOKURI sudah dibuat dan database awalnya sudah dipasang.
 
 Halaman aplikasi sudah dihubungkan menggunakan **Publishable key**. Kunci tersebut memang dirancang untuk digunakan di browser; akses data tetap dibatasi oleh Row Level Security (RLS). Tidak ada Secret key atau `service_role` key di frontend.
 
-## Memilih peran sebelum masuk atau mendaftar
+## Pemilihan peran dan aturan akun
 
-Pada halaman pertama **Akses pengguna**, pengunjung memilih salah satu jalur terlebih dahulu: **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah**. Setelah memilih, pengguna baru dapat memilih **Masuk** atau **Daftar akun**. Pilihan peran disimpan pada browser supaya tetap terbawa ketika pengguna membuka tautan konfirmasi email. Tombol **Ganti peran** tersedia bila pengguna salah memilih.
+Pada halaman pertama **Akses pengguna**, pengunjung memilih **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah** sebelum masuk atau mendaftar. Peran dicatat pada saat pendaftaran dan tidak dapat diganti setelah login. Ruang kerja tidak menampilkan tombol ganti peran.
 
-Pilihan ini hanya menentukan alur aplikasi. Pilihan peran tidak otomatis memberi hak akses:
-- Kepala Madrasah mendapat peran pada madrasah yang dibuatnya.
-- Guru harus menggunakan kode undangan Guru.
-- Pengawas harus menggunakan kode undangan Pengawas.
-- Database menolak kode undangan yang tidak cocok dengan peran yang dipilih.
+- **Kepala Madrasah**: membuat ruang madrasah; akun menjadi Kepala Madrasah pada ruang tersebut.
+- **Guru**: setelah email diverifikasi, bergabung dengan kode undangan Guru dari Kepala Madrasah.
+- **Pengawas Madrasah**: setelah email diverifikasi, menunggu pengesahan satu kali dari pengelola sistem SIKOKURI. Pengawas yang disahkan memiliki akses lintas madrasah dan tidak memerlukan kode undangan dari setiap sekolah.
+
+Verifikasi email membuktikan kepemilikan alamat email, bukan jabatan. Karena itu, pilihan Pengawas tidak langsung memberi akses pusat. Akun Pengawas harus disahkan oleh pengelola SIKOKURI. Setelah disahkan, hak Pengawas tercatat pada tabel internal dan dapat mengakses daftar madrasah, dokumen kokurikuler, anggota, serta memberi catatan pembinaan.
+
+Akun pemilik proyek pertama ditetapkan sebagai pengelola sistem untuk mengesahkan pendaftar Pengawas. Kewenangan ini terpisah dari peran utamanya di madrasah. Pengelola melihat antrean pada panel **Persetujuan Pengawas SIKOKURI** setelah login.
 
 ## Alur registrasi berdasarkan peran
 
@@ -56,9 +58,7 @@ Di menu **Authentication → Providers → Email**, pastikan penyedia Email akti
 
 ## 3. Mengundang guru dan pengawas
 
-Kepala Madrasah membuka tab **Anggota & undangan**, memilih peran Guru atau Pengawas, lalu membuat kode undangan. Kode bersifat satu kali pakai dan berlaku sesuai pilihan masa berlakunya.
-
-Guru dan pengawas harus membuat akun masing-masing, masuk, lalu menggunakan kode undangan pada bagian **Gabung dengan undangan**.
+Kepala Madrasah membuka tab **Anggota & undangan**, lalu membuat kode satu kali pakai untuk Guru. Pengawas tidak diundang per madrasah. Pendaftar Pengawas yang telah memverifikasi email masuk ke antrean pengesahan pusat. Setelah disahkan, ia memperoleh akses lintas madrasah.
 
 Hak akses awal:
 - **Guru**: menyusun, menyimpan, dan mengajukan draf perencanaan.
