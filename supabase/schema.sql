@@ -750,6 +750,20 @@ select u.id from auth.users u
 where u.id='bceec827-39e5-4834-bc33-e9fba980404c' and u.email_confirmed_at is not null
 on conflict(user_id) do nothing;
 
+-- Existing verified supervisor test account was approved as the first central supervisor.
+insert into private.global_supervisor_approvals(user_id,approved_by)
+select
+  'e140a1c1-d141-4ff2-ab69-93cb159950fd'::uuid,
+  'bceec827-39e5-4834-bc33-e9fba980404c'::uuid
+where exists (
+  select 1 from auth.users u
+  join private.registration_intents ri on ri.user_id=u.id
+  where u.id='e140a1c1-d141-4ff2-ab69-93cb159950fd'
+    and u.email_confirmed_at is not null
+    and ri.selected_role='supervisor'
+)
+on conflict(user_id) do nothing;
+
 create or replace function private.is_platform_admin()
 returns boolean language sql stable security definer set search_path = ''
 as $$
