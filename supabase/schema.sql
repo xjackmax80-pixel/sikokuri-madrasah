@@ -211,6 +211,9 @@ begin
   if nullif(trim(coalesce(p_note,'')),'') is null then raise exception 'Catatan pembinaan wajib diisi.'; end if;
   select * into v_plan from public.kokurikuler_plans where id=p_plan_id;
   if not found then raise exception 'Dokumen tidak ditemukan.'; end if;
+  if v_plan.status not in ('submitted','approved','revision') then
+    raise exception 'Pengawas hanya dapat memberi catatan pada dokumen yang sudah diajukan.';
+  end if;
   if not public.is_madrasah_member(v_plan.madrasah_id,array['supervisor']::public.member_role[]) then
     raise exception 'Hanya pengawas yang terdaftar pada madrasah ini yang dapat memberi catatan pembinaan.';
   end if;
@@ -219,7 +222,7 @@ begin
 end;
 $$;
 
-alter table public.profiles enable row level security;
+grant usage on schema public to authenticated;\n\nalter table public.profiles enable row level security;
 alter table public.madrasahs enable row level security;
 alter table public.madrasah_memberships enable row level security;
 alter table public.madrasah_invites enable row level security;
