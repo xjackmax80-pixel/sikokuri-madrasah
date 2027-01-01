@@ -36,6 +36,23 @@ create table if not exists public.madrasah_memberships (
   created_at timestamptz not null default now(),
   unique (madrasah_id,user_id)
 );
+
+-- Private immutable record of the role selected during signup.
+create table if not exists private.registration_intents (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  selected_role public.member_role not null,
+  created_at timestamptz not null default now()
+);
+alter table private.registration_intents enable row level security;
+revoke all on table private.registration_intents from public,anon,authenticated;
+-- Preserve existing accounts with one unambiguous active role.
+insert into private.registration_intents(user_id,selected_role)
+select m.user_id,min(m.role::text)::public.member_role
+from public.madrasah_memberships m
+where m.status='active'
+group by m.user_id
+having count(distinct m.role)=1
+on conflict(user_id) do nothing;
 create table if not exists public.madrasah_invites (
   id uuid primary key default gen_random_uuid(),
   madrasah_id uuid not null references public.madrasahs(id) on delete cascade,
@@ -94,14 +111,24 @@ $$;
 
 create or replace function private.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
-as $$
+as $
+declare v_role text;
 begin
   insert into public.profiles(user_id,full_name)
   values(new.id,coalesce(new.raw_user_meta_data->>'full_name',''))
   on conflict(user_id) do nothing;
+
+  -- Metadata is only read once at account creation to record the user's choice.
+  -- Authorization checks later use this private table, never editable user_metadata.
+  v_role := new.raw_user_meta_data->>'registration_role';
+  if v_role in ('head','teacher','supervisor') then
+    insert into private.registration_intents(user_id,selected_role)
+    values(new.id,v_role::public.member_role)
+    on conflict(user_id) do nothing;
+  end if;
   return new;
 end;
-$$;
+$;
 drop trigger if exists on_auth_user_created_sikokuri on auth.users;
 create trigger on_auth_user_created_sikokuri
 after insert on auth.users for each row execute function private.handle_new_user();
@@ -109,10 +136,22 @@ after insert on auth.users for each row execute function private.handle_new_user
 create or replace function public.create_madrasah(
   p_name text,p_level text,p_nsm text default null,p_address text default null
 ) returns uuid language plpgsql security definer set search_path = ''
-as $$
-declare v_id uuid;
+as $
+declare
+  v_id uuid;
+  v_role public.member_role;
 begin
   if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
+  if not exists (select 1 from auth.users u where u.id=auth.uid() and u.email_confirmed_at is not null) then
+    raise exception 'Verifikasi email terlebih dahulu sebelum membuat ruang madrasah.';
+  end if;
+  select ri.selected_role into v_role
+  from private.registration_intents ri
+  where ri.user_id=auth.uid()
+  for update;
+  if not found or v_role <> 'head' then
+    raise exception 'Akun ini tidak terdaftar melalui jalur Kepala Madrasah.';
+  end if;
   if nullif(trim(coalesce(p_name,'')),'') is null then raise exception 'Nama madrasah wajib diisi.'; end if;
   if p_level is null or p_level not in ('RA','MI') then raise exception 'Jenjang harus RA atau MI.'; end if;
   insert into public.madrasahs(name,level,nsm,address,created_by)
@@ -122,7 +161,7 @@ begin
   values(v_id,auth.uid(),'head','active');
   return v_id;
 end;
-$$;
+$;
 
 create or replace function public.create_madrasah_invite(
   p_madrasah_id uuid,p_role public.member_role,p_code text,p_expires_at timestamptz
@@ -150,19 +189,30 @@ create or replace function public.join_by_invite(
   p_expected_role public.member_role
 )
 returns uuid language plpgsql security definer set search_path = ''
-as $$
-declare v_inv public.madrasah_invites%rowtype; v_membership_status text;
+as $
+declare
+  v_inv public.madrasah_invites%rowtype;
+  v_membership_status text;
+  v_registration_role public.member_role;
 begin
   if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
+  if not exists (select 1 from auth.users u where u.id=auth.uid() and u.email_confirmed_at is not null) then
+    raise exception 'Verifikasi email terlebih dahulu sebelum bergabung.';
+  end if;
   if p_code is null or trim(p_code) = '' then raise exception 'Kode undangan wajib diisi.'; end if;
   if p_expected_role is null or p_expected_role not in ('teacher','supervisor') then
     raise exception 'Pilih jalur Guru atau Pengawas untuk menggunakan kode undangan.';
+  end if;
+  select ri.selected_role into v_registration_role
+  from private.registration_intents ri where ri.user_id=auth.uid() for update;
+  if not found or v_registration_role <> p_expected_role then
+    raise exception 'Peran akun tidak sesuai dengan peran undangan yang dipilih saat registrasi.';
   end if;
   select * into v_inv from public.madrasah_invites
   where invite_code=trim(p_code) and consumed_at is null and expires_at>now() for update;
   if not found then raise exception 'Kode undangan tidak valid, sudah digunakan, atau kedaluwarsa.'; end if;
   if v_inv.target_role <> p_expected_role then
-    raise exception 'Jenis kode undangan tidak sesuai dengan peran yang dipilih. Periksa kembali pilihan peran Anda.';
+    raise exception 'Jenis kode undangan tidak sesuai dengan peran akun. Periksa kembali kode yang diberikan.';
   end if;
   select m.status into v_membership_status from public.madrasah_memberships m
   where m.madrasah_id=v_inv.madrasah_id and m.user_id=auth.uid() for update;
@@ -173,7 +223,7 @@ begin
   update public.madrasah_invites set consumed_at=now() where id=v_inv.id;
   return v_inv.madrasah_id;
 end;
-$$;
+$;
 
 create or replace function public.list_madrasah_members(p_madrasah_id uuid)
 returns table(user_id uuid,full_name text,role public.member_role,created_at timestamptz)
