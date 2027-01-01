@@ -11,7 +11,9 @@ Halaman aplikasi sudah dihubungkan menggunakan **Publishable key**. Kunci terseb
 
 ## Pemilihan peran dan aturan akun
 
-Pada halaman pertama **Akses pengguna**, pengunjung memilih **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah** sebelum masuk atau mendaftar. Peran dicatat pada saat pendaftaran dan tidak dapat diganti setelah login. Ruang kerja tidak menampilkan tombol ganti peran.
+Halaman **Masuk** hanya meminta email dan kata sandi. Pilihan peran tidak ditampilkan ketika login.
+
+Ketika pengguna membuka tab **Daftar akun**, formulir menampilkan pilihan **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah** terlebih dahulu, kemudian kolom nama lengkap, email, dan kata sandi. Peran dicatat pada saat pendaftaran dan tidak dapat diganti setelah login. Ruang kerja tidak menampilkan tombol ganti peran.
 
 - **Kepala Madrasah**: membuat ruang madrasah; akun menjadi Kepala Madrasah pada ruang tersebut.
 - **Guru**: setelah email diverifikasi, bergabung dengan kode undangan Guru dari Kepala Madrasah.
@@ -23,17 +25,18 @@ Akun pemilik proyek pertama ditetapkan sebagai pengelola sistem untuk mengesahka
 
 ## Alur registrasi berdasarkan peran
 
-1. Pengguna memilih **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah** pada halaman awal.
-2. Pengguna mengisi nama lengkap, email aktif, dan kata sandi, lalu memilih **Daftar akun**.
+1. Pengguna membuka tab **Daftar akun**.
+2. Pengguna memilih **Kepala Madrasah**, **Guru**, atau **Pengawas Madrasah** di dalam formulir pendaftaran.
+3. Pengguna mengisi nama lengkap, email aktif, dan kata sandi, lalu mengirim pendaftaran.
 3. SIKOKURI menyimpan pilihan jalur pendaftaran dan mengirim email verifikasi.
 4. Pengguna membuka email dan mengeklik tautan verifikasi.
 5. Setelah kembali ke SIKOKURI, aplikasi menampilkan pemberitahuan bahwa email telah diverifikasi dan meminta pengguna **login secara manual**.
 6. Setelah login, sistem melanjutkan ke proses aktivasi sesuai jalur:
    - **Kepala Madrasah**: mengisi identitas dan membuat ruang madrasah. Akun kemudian menjadi Kepala Madrasah pada ruang tersebut.
    - **Guru**: memasukkan kode undangan Guru dari Kepala Madrasah. Setelah kode valid, keanggotaan Guru diaktifkan.
-   - **Pengawas Madrasah**: memasukkan kode undangan Pengawas. Setelah kode valid, keanggotaan Pengawas diaktifkan.
+   - **Pengawas Madrasah**: menunggu pengesahan satu kali dari pengelola SIKOKURI. Setelah disahkan, akses lintas madrasah diaktifkan tanpa kode undangan sekolah.
 
-Pilihan peran saat pendaftaran dicatat pada tabel internal `private.registration_intents`. Metadata akun hanya membantu aplikasi menampilkan alur. Keputusan hak akses tetap dibuat oleh database berdasarkan catatan internal, status verifikasi email, dan kecocokan kode undangan. Karena itu, memilih Guru tidak dapat digunakan untuk membuat ruang Kepala Madrasah, dan sebaliknya.
+Pilihan peran saat pendaftaran dicatat pada tabel internal `private.registration_intents`. Metadata akun hanya membantu aplikasi menampilkan alur. Keputusan hak akses tetap dibuat oleh database berdasarkan catatan internal, status verifikasi email, dan pengesahan Pengawas atau kode undangan Guru. Karena itu, memilih Guru tidak dapat digunakan untuk membuat ruang Kepala Madrasah, dan sebaliknya.
 
 ## 1. Langkah yang masih perlu dilakukan pemilik proyek
 
