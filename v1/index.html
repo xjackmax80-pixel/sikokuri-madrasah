@@ -11,12 +11,25 @@
 <div class="field"><label>Supabase Publishable key</label><input id="publishableKey" placeholder="sb_publishable_..." autocomplete="off"></div>
 <div class="row"><button class="btn" id="connect">Simpan konfigurasi dan hubungkan</button><button class="btn alt" id="resetConfig">Hapus konfigurasi</button></div>
 <p class="small muted">Konfigurasi publishable disimpan pada browser ini. Pengaturan database dan RLS harus sudah dipasang melalui SQL Editor Supabase.</p></section>
-<section id="authCard" class="card hidden"><div class="topline"><div><h2>Akses pengguna</h2><p class="muted">Buat akun atau masuk untuk membuka ruang kerja madrasah.</p></div><span class="pill">Akses terenkripsi melalui Supabase</span></div>
+<section id="authCard" class="card hidden">
+<div class="topline"><div><h2>Akses pengguna SIKOKURI</h2><p class="muted">Pilih peran terlebih dahulu sebelum masuk atau membuat akun.</p></div><span class="pill">Akses melalui Supabase</span></div>
+<div id="authRolePicker">
+<h3>Pilih jalur penggunaan</h3>
+<div class="role-grid">
+<button type="button" class="role-card" data-entry-role="head"><span class="role-icon">🏫</span><b>Kepala Madrasah</b><span>Membuat ruang madrasah atau membuka ruang yang sudah dikelola.</span></button>
+<button type="button" class="role-card" data-entry-role="teacher"><span class="role-icon">📘</span><b>Guru</b><span>Masuk sebagai Guru dan bergabung memakai kode undangan.</span></button>
+<button type="button" class="role-card" data-entry-role="supervisor"><span class="role-icon">📋</span><b>Pengawas Madrasah</b><span>Masuk sebagai Pengawas dan bergabung memakai kode undangan khusus.</span></button>
+</div>
+<p class="small muted">Peran Guru dan Pengawas harus sesuai dengan undangan dari Kepala Madrasah. Memilih tombol tidak otomatis memberikan hak akses.</p>
+</div>
+<div id="authFormArea" class="hidden">
+<div class="topline"><div><span class="pill" id="authRoleLabel">Peran dipilih</span></div><button type="button" class="btn alt small" id="changeAuthRole">Ganti peran</button></div>
 <div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabSignup">Daftar akun</button></div>
 <div id="signupFields" class="hidden"><div class="field"><label>Nama lengkap</label><input id="fullName" autocomplete="name"></div></div>
 <div class="field"><label>Email</label><input id="email" type="email" autocomplete="email"></div>
 <div class="field"><label>Kata sandi</label><input id="password" type="password" autocomplete="current-password"></div>
 <div class="row"><button class="btn" id="authAction">Masuk</button><button class="btn alt" id="forgot">Lupa kata sandi</button></div>
+</div>
 <div id="authMessage" class="note hidden"></div><div class="rule"></div><button id="editConfig" class="btn alt small">Ubah konfigurasi database</button></section>
 <section id="appCard" class="card hidden"><div class="topline"><div><h2>Ruang kerja SIKOKURI</h2><div class="muted small" id="userEmail"></div></div><div class="row" style="flex:0 0 auto"><button class="btn alt" id="refresh">Muat ulang</button><button class="btn alt" id="switchRole">Pilih peran</button><button class="btn danger" id="logout">Keluar</button></div></div>
 <div id="globalMessage" class="note hidden"></div>
@@ -69,7 +82,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $ = id => document.getElementById(id);
 const cfgKey="sikokuri_supabase_public_config_v1";
-let supabase=null, currentUser=null, memberships=[], activeMembership=null, plans=[], selectedPlanId=null, authMode="login", activeView="plans", selectedRole=null;
+let supabase=null, currentUser=null, memberships=[], activeMembership=null, plans=[], selectedPlanId=null, authMode="login", activeView="plans", selectedRole=localStorage.getItem("sikokuri_pending_role")||null;
 function msg(id,text,type){const el=$(id);el.textContent=text;el.classList.remove("hidden","warn","error");if(type)el.classList.add(type);el.classList.remove(type==="error"?"warn":"error")}
 function clearMsg(id){$(id).classList.add("hidden")}
 function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -84,15 +97,33 @@ async function connect(){
  const {data,error}=await supabase.auth.getSession();
  if(error){msg("authMessage","Koneksi belum berhasil: "+error.message,"error");return}
  if(data.session){currentUser=data.session.user;await loadWorkspace()}
- supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{currentUser=session?.user||null;if(currentUser)await loadWorkspace();else{$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden")}},0)});
+ else{showAuthRolePicker()}
+ supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{currentUser=session?.user||null;if(currentUser)await loadWorkspace();else{$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()}},0)});
 }
 $("connect").onclick=connect;
 $("resetConfig").onclick=()=>{localStorage.removeItem(cfgKey);$("projectUrl").value="";$("publishableKey").value="";showConfig()};
 $("editConfig").onclick=showConfig;
+function showAuthRolePicker(){
+ $("authRolePicker").classList.remove("hidden");
+ $("authFormArea").classList.add("hidden");
+}
+function chooseAuthRole(role){
+ if(!["head","teacher","supervisor"].includes(role))return;
+ selectedRole=role;
+ localStorage.setItem("sikokuri_pending_role",role);
+ const labels={head:"Kepala Madrasah",teacher:"Guru",supervisor:"Pengawas Madrasah"};
+ $("authRoleLabel").textContent="Jalur: "+labels[role];
+ $("authRolePicker").classList.add("hidden");
+ $("authFormArea").classList.remove("hidden");
+ clearMsg("authMessage");
+}
+document.querySelectorAll("[data-entry-role]").forEach(button=>button.addEventListener("click",()=>chooseAuthRole(button.dataset.entryRole)));
+$("changeAuthRole").onclick=showAuthRolePicker;
 function switchAuth(mode){authMode=mode;$("tabLogin").classList.toggle("active",mode==="login");$("tabSignup").classList.toggle("active",mode==="signup");$("signupFields").classList.toggle("hidden",mode!=="signup");$("authAction").textContent=mode==="login"?"Masuk":"Buat akun";$("password").autocomplete=mode==="login"?"current-password":"new-password";clearMsg("authMessage")}
 $("tabLogin").onclick=()=>switchAuth("login");$("tabSignup").onclick=()=>switchAuth("signup");
 $("authAction").onclick=async()=>{
  if(!supabase)return;
+ if(!selectedRole)return msg("authMessage","Pilih peran terlebih dahulu sebelum masuk atau mendaftar.","error");
  const email=$("email").value.trim(),password=$("password").value;
  if(!email||password.length<8){msg("authMessage","Masukkan email dan kata sandi minimal 8 karakter.","error");return}
  $("authAction").disabled=true;
@@ -100,14 +131,14 @@ $("authAction").onclick=async()=>{
   if(authMode==="signup"){
    const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:location.href}});
    if(error)throw error;
-   if(data.session){currentUser=data.session.user;await loadWorkspace()}else msg("authMessage","Pendaftaran berhasil dimulai. Periksa email untuk konfirmasi, lalu kembali dan masuk.","");
+   if(data.session){currentUser=data.session.user;await loadWorkspace()}else msg("authMessage","Pendaftaran berhasil dimulai untuk jalur "+({head:"Kepala Madrasah",teacher:"Guru",supervisor:"Pengawas Madrasah"}[selectedRole])+". Periksa email untuk konfirmasi, lalu kembali melalui tautan ini dan masuk.","");
   }else{
    const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await loadWorkspace();
   }
  }catch(e){msg("authMessage",e.message||"Permintaan autentikasi gagal.","error")}finally{$("authAction").disabled=false}
 };
 $("forgot").onclick=async()=>{const email=$("email").value.trim();if(!email)return msg("authMessage","Isi email terlebih dahulu.","error");const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});msg("authMessage",error?error.message:"Tautan pemulihan kata sandi dikirim bila email terdaftar.",error?"error":"")};
-$("logout").onclick=async()=>{await supabase.auth.signOut();currentUser=null;memberships=[];selectedRole=null;$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden")};
+$("logout").onclick=async()=>{await supabase.auth.signOut();currentUser=null;memberships=[];selectedRole=null;localStorage.removeItem("sikokuri_pending_role");$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()};
 $("refresh").onclick=async()=>{const role=selectedRole;await loadWorkspace();if(role)await openRole(role)};
 $("switchRole").onclick=showRoleChooser;
 $("backToRoles").onclick=showRoleChooser;
@@ -120,15 +151,18 @@ async function loadWorkspace(){
   if(error)throw error;
   memberships=[];
   for(const m of data||[]){const q=await supabase.from("madrasahs").select("id,name,level,nsm,address").eq("id",m.madrasah_id).single();if(!q.error)memberships.push({...m,madrasah:q.data})}
-  $("roleChooser").classList.remove("hidden");
+  $("roleChooser").classList.add("hidden");
   $("roleFlow").classList.add("hidden");
   $("workspace").classList.add("hidden");
-  selectedRole=null;
   clearMsg("globalMessage");
+  const role=selectedRole||localStorage.getItem("sikokuri_pending_role");
+  if(role&&["head","teacher","supervisor"].includes(role)){selectedRole=role;await openRole(role)}
+  else showRoleChooser();
  }catch(e){msg("globalMessage","Belum dapat memuat ruang kerja: "+e.message,"error")}
 }
 function showRoleChooser(){
  selectedRole=null;
+ localStorage.removeItem("sikokuri_pending_role");
  $("roleChooser").classList.remove("hidden");
  $("roleFlow").classList.add("hidden");
  $("workspace").classList.add("hidden");
@@ -137,6 +171,7 @@ function showRoleChooser(){
 async function openRole(role){
  if(!["head","teacher","supervisor"].includes(role))return;
  selectedRole=role;
+ localStorage.setItem("sikokuri_pending_role",role);
  $("roleChooser").classList.add("hidden");
  $("roleFlow").classList.add("hidden");
  $("workspace").classList.add("hidden");
