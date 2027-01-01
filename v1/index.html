@@ -198,8 +198,13 @@ function switchAuth(mode){
  $("authAction").textContent=mode==="login"?"Masuk":"Buat akun";
  $("password").autocomplete=mode==="login"?"current-password":"new-password";
  $("resendVerification").classList.toggle("hidden",mode!=="signup");
- if(mode==="signup"&&!selectedRole){
+ if(mode==="signup"){
+  selectedRole=null;
   localStorage.removeItem("sikokuri_pending_role");
+  document.querySelectorAll("[data-signup-role]").forEach(button=>{
+   button.classList.remove("selected");
+   button.setAttribute("aria-pressed","false");
+  });
  }
  if(mode==="login"){
   selectedRole=null;
