@@ -82,12 +82,51 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $ = id => document.getElementById(id);
 const cfgKey="sikokuri_supabase_public_config_v1";
+const pendingSignupKey="sikokuri_pending_email_confirmation_v1";
+function readPendingSignup(){try{return JSON.parse(localStorage.getItem(pendingSignupKey)||"null")}catch{return null}}
+const initialHashParams=new URLSearchParams(location.hash.replace(/^#/,""));
+const initialQueryParams=new URLSearchParams(location.search);
+let verificationReturnPending =
+  (initialHashParams.has("access_token") && ["signup","email"].includes(initialHashParams.get("type"))) ||
+  (initialQueryParams.has("code") && ["signup","email"].includes(initialQueryParams.get("type"))) ||
+  (initialQueryParams.has("code") && !!readPendingSignup());
+let verificationFinishRunning=false;
 let supabase=null, currentUser=null, memberships=[], activeMembership=null, plans=[], selectedPlanId=null, authMode="login", activeView="plans", selectedRole=localStorage.getItem("sikokuri_pending_role")||null;
 function msg(id,text,type){const el=$(id);el.textContent=text;el.classList.remove("hidden","warn","error");if(type)el.classList.add(type);el.classList.remove(type==="error"?"warn":"error")}
 function clearMsg(id){$(id).classList.add("hidden")}
 function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function config(){try{return JSON.parse(localStorage.getItem(cfgKey)||"null")}catch{return null}}
 function showConfig(){ $("configCard").classList.remove("hidden");$("authCard").classList.add("hidden");$("appCard").classList.add("hidden");const c=config();if(c){$("projectUrl").value=c.url;$("publishableKey").value=c.key}}
+async function finishEmailVerification(user){
+ if(!verificationReturnPending||verificationFinishRunning)return;
+ verificationFinishRunning=true;
+ const pending=readPendingSignup();
+ const allowedRoles=["head","teacher","supervisor"];
+ const metadataRole=user?.user_metadata?.registration_role;
+ const role=allowedRoles.includes(metadataRole)?metadataRole:(allowedRoles.includes(pending?.role)?pending.role:null);
+ verificationReturnPending=false;
+
+ const {error:signOutError}=await supabase.auth.signOut();
+ currentUser=null;
+ memberships=[];
+ activeMembership=null;
+ $("appCard").classList.add("hidden");
+ $("authCard").classList.remove("hidden");
+
+ if(role)chooseAuthRole(role);else showAuthRolePicker();
+ switchAuth("login");
+ $("email").value=user?.email||pending?.email||$("email").value;
+ $("password").value="";
+ localStorage.removeItem(pendingSignupKey);
+ history.replaceState(null,document.title,location.pathname);
+
+ if(signOutError){
+  msg("authMessage","Email telah diverifikasi, tetapi sesi otomatis belum dapat ditutup. Tekan Keluar bila masih terlihat masuk, lalu login kembali.","warn");
+ }else{
+  msg("authMessage","Email berhasil diverifikasi. Sekarang silakan masuk menggunakan email dan kata sandi yang sudah didaftarkan.","");
+ }
+ verificationFinishRunning=false;
+}
 async function connect(){
  const url=$("projectUrl").value.trim().replace(/\/$/,""), key=$("publishableKey").value.trim();
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){msg("authMessage","Project URL atau Publishable key belum benar.","error");$("authCard").classList.remove("hidden");return}
@@ -96,9 +135,27 @@ async function connect(){
  $("configCard").classList.add("hidden");$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");clearMsg("authMessage");
  const {data,error}=await supabase.auth.getSession();
  if(error){msg("authMessage","Koneksi belum berhasil: "+error.message,"error");return}
- if(data.session){currentUser=data.session.user;await loadWorkspace()}
- else{showAuthRolePicker()}
- supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(async()=>{currentUser=session?.user||null;if(currentUser)await loadWorkspace();else{$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()}},0)});
+ if(data.session&&verificationReturnPending){
+  await finishEmailVerification(data.session.user);
+ }else if(data.session){
+  currentUser=data.session.user;
+  await loadWorkspace();
+ }else if(verificationReturnPending){
+  const pending=readPendingSignup();
+  if(["head","teacher","supervisor"].includes(pending?.role))chooseAuthRole(pending.role);
+  switchAuth("login");
+  if(pending?.email)$("email").value=pending.email;
+  msg("authMessage","Tautan email sudah dibuka. Bila konfirmasi berhasil, silakan masuk menggunakan email dan kata sandi yang didaftarkan. Jika tautan tidak valid, minta tautan verifikasi baru.","warn");
+ }else{
+  showAuthRolePicker();
+ }
+ supabase.auth.onAuthStateChange((event,session)=>{setTimeout(async()=>{
+  if(event==="INITIAL_SESSION")return;
+  if(verificationReturnPending&&session){await finishEmailVerification(session.user);return}
+  currentUser=session?.user||null;
+  if(currentUser){await loadWorkspace()}
+  else{$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()}
+ },0)});
 }
 $("connect").onclick=connect;
 $("resetConfig").onclick=()=>{localStorage.removeItem(cfgKey);$("projectUrl").value="";$("publishableKey").value="";showConfig()};
@@ -129,9 +186,20 @@ $("authAction").onclick=async()=>{
  $("authAction").disabled=true;
  try{
   if(authMode==="signup"){
-   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:location.href}});
-   if(error)throw error;
-   if(data.session){currentUser=data.session.user;await loadWorkspace()}else msg("authMessage","Pendaftaran berhasil dimulai untuk jalur "+({head:"Kepala Madrasah",teacher:"Guru",supervisor:"Pengawas Madrasah"}[selectedRole])+". Periksa email untuk konfirmasi, lalu kembali melalui tautan ini dan masuk.","");
+   const pending={email,role:selectedRole,created_at:Date.now()};
+   localStorage.setItem(pendingSignupKey,JSON.stringify(pending));
+   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim(),registration_role:selectedRole},emailRedirectTo:location.origin+location.pathname}});
+   if(error){localStorage.removeItem(pendingSignupKey);throw error}
+   if(data.session){
+    localStorage.removeItem(pendingSignupKey);
+    currentUser=data.session.user;
+    await loadWorkspace();
+   }else{
+    $("email").value=email;
+    $("password").value="";
+    switchAuth("login");
+    msg("authMessage","Pendaftaran berhasil dikirim untuk jalur "+({head:"Kepala Madrasah",teacher:"Guru",supervisor:"Pengawas Madrasah"}[selectedRole])+". Langkah berikutnya: buka email, klik tautan verifikasi, lalu kembali ke halaman ini dan login.","");
+   }
   }else{
    const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await loadWorkspace();
   }
@@ -155,9 +223,16 @@ async function loadWorkspace(){
   $("roleFlow").classList.add("hidden");
   $("workspace").classList.add("hidden");
   clearMsg("globalMessage");
-  const role=selectedRole||localStorage.getItem("sikokuri_pending_role");
-  if(role&&["head","teacher","supervisor"].includes(role)){selectedRole=role;await openRole(role)}
-  else showRoleChooser();
+  const registeredRole=currentUser?.user_metadata?.registration_role;
+  const storedRole=localStorage.getItem("sikokuri_pending_role");
+  const role=["head","teacher","supervisor"].includes(registeredRole)?registeredRole:(
+    ["head","teacher","supervisor"].includes(storedRole)?storedRole:selectedRole
+  );
+  if(role&&["head","teacher","supervisor"].includes(role)){
+    selectedRole=role;
+    localStorage.setItem("sikokuri_pending_role",role);
+    await openRole(role);
+  }else showRoleChooser();
  }catch(e){msg("globalMessage","Belum dapat memuat ruang kerja: "+e.message,"error")}
 }
 function showRoleChooser(){
