@@ -145,7 +145,7 @@ create or replace function public.join_by_invite(p_code text)
 returns uuid
 language plpgsql security definer
 set search_path = public, pg_temp
-as $$
+as $
 declare v_inv public.madrasah_invites%rowtype;
 begin
   if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
@@ -159,7 +159,25 @@ begin
   update public.madrasah_invites set consumed_at=now() where id=v_inv.id;
   return v_inv.madrasah_id;
 end;
-$$;
+$;
+
+create or replace function public.list_madrasah_members(p_madrasah_id uuid)
+returns table(user_id uuid,full_name text,role public.member_role,created_at timestamptz)
+language plpgsql security definer
+set search_path = public, pg_temp
+as $
+begin
+  if not public.is_madrasah_member(p_madrasah_id,array['head']::public.member_role[]) then
+    raise exception 'Hanya kepala madrasah yang dapat melihat daftar lengkap anggota.';
+  end if;
+  return query
+    select m.user_id,coalesce(p.full_name,''),m.role,m.created_at
+    from public.madrasah_memberships m
+    left join public.profiles p on p.user_id=m.user_id
+    where m.madrasah_id=p_madrasah_id and m.status='active'
+    order by m.created_at asc;
+end;
+$;
 
 create or replace function public.submit_kokurikuler_plan(p_plan_id uuid)
 returns void
@@ -264,6 +282,7 @@ revoke all on function public.is_madrasah_member(uuid,public.member_role[]) from
 revoke all on function public.create_madrasah(text,text,text,text) from public;
 revoke all on function public.create_madrasah_invite(uuid,public.member_role,text,timestamptz) from public;
 revoke all on function public.join_by_invite(text) from public;
+revoke all on function public.list_madrasah_members(uuid) from public;
 revoke all on function public.submit_kokurikuler_plan(uuid) from public;
 revoke all on function public.review_kokurikuler_plan(uuid,text,text) from public;
 revoke all on function public.add_supervisor_note(uuid,text) from public;
@@ -271,6 +290,7 @@ grant execute on function public.is_madrasah_member(uuid,public.member_role[]) t
 grant execute on function public.create_madrasah(text,text,text,text) to authenticated;
 grant execute on function public.create_madrasah_invite(uuid,public.member_role,text,timestamptz) to authenticated;
 grant execute on function public.join_by_invite(text) to authenticated;
+grant execute on function public.list_madrasah_members(uuid) to authenticated;
 grant execute on function public.submit_kokurikuler_plan(uuid) to authenticated;
 grant execute on function public.review_kokurikuler_plan(uuid,text,text) to authenticated;
 grant execute on function public.add_supervisor_note(uuid,text) to authenticated;
