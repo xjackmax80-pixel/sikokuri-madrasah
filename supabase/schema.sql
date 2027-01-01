@@ -276,7 +276,9 @@ revoke all on public.madrasahs,public.madrasah_memberships,public.madrasah_invit
 grant select on public.profiles to authenticated;
 grant update(full_name) on public.profiles to authenticated;
 grant select on public.madrasahs,public.madrasah_memberships,public.kokurikuler_plans,public.plan_events to authenticated;
-grant insert,update on public.kokurikuler_plans to authenticated;
+revoke insert,update on public.kokurikuler_plans from authenticated;
+grant insert(madrasah_id,title,academic_year,payload,created_by) on public.kokurikuler_plans to authenticated;
+grant update(title,academic_year,payload,updated_at) on public.kokurikuler_plans to authenticated;
 
 revoke all on function public.is_madrasah_member(uuid,public.member_role[]) from public;
 revoke all on function public.create_madrasah(text,text,text,text) from public;
