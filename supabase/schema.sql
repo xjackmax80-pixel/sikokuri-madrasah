@@ -143,16 +143,27 @@ begin
 end;
 $$;
 
-create or replace function public.join_by_invite(p_code text)
+drop function if exists public.join_by_invite(text);
+
+create or replace function public.join_by_invite(
+  p_code text,
+  p_expected_role public.member_role
+)
 returns uuid language plpgsql security definer set search_path = ''
 as $$
 declare v_inv public.madrasah_invites%rowtype; v_membership_status text;
 begin
   if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
   if p_code is null or trim(p_code) = '' then raise exception 'Kode undangan wajib diisi.'; end if;
+  if p_expected_role is null or p_expected_role not in ('teacher','supervisor') then
+    raise exception 'Pilih jalur Guru atau Pengawas untuk menggunakan kode undangan.';
+  end if;
   select * into v_inv from public.madrasah_invites
   where invite_code=trim(p_code) and consumed_at is null and expires_at>now() for update;
   if not found then raise exception 'Kode undangan tidak valid, sudah digunakan, atau kedaluwarsa.'; end if;
+  if v_inv.target_role <> p_expected_role then
+    raise exception 'Jenis kode undangan tidak sesuai dengan peran yang dipilih. Periksa kembali pilihan peran Anda.';
+  end if;
   select m.status into v_membership_status from public.madrasah_memberships m
   where m.madrasah_id=v_inv.madrasah_id and m.user_id=auth.uid() for update;
   if found and v_membership_status='active' then raise exception 'Akun ini sudah menjadi anggota madrasah tersebut.'; end if;
@@ -289,7 +300,7 @@ revoke all on function private.handle_new_user() from public,anon,authenticated;
 
 revoke all on function public.create_madrasah(text,text,text,text) from public,anon;
 revoke all on function public.create_madrasah_invite(uuid,public.member_role,text,timestamptz) from public,anon;
-revoke all on function public.join_by_invite(text) from public,anon;
+revoke all on function public.join_by_invite(text,public.member_role) from public,anon;
 revoke all on function public.list_madrasah_members(uuid) from public,anon;
 revoke all on function public.submit_kokurikuler_plan(uuid) from public,anon;
 revoke all on function public.review_kokurikuler_plan(uuid,text,text) from public,anon;
@@ -297,7 +308,7 @@ revoke all on function public.add_supervisor_note(uuid,text) from public,anon;
 
 grant execute on function public.create_madrasah(text,text,text,text) to authenticated;
 grant execute on function public.create_madrasah_invite(uuid,public.member_role,text,timestamptz) to authenticated;
-grant execute on function public.join_by_invite(text) to authenticated;
+grant execute on function public.join_by_invite(text,public.member_role) to authenticated;
 grant execute on function public.list_madrasah_members(uuid) to authenticated;
 grant execute on function public.submit_kokurikuler_plan(uuid) to authenticated;
 grant execute on function public.review_kokurikuler_plan(uuid,text,text) to authenticated;
