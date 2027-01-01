@@ -31,20 +31,20 @@
 <div class="row"><button class="btn" id="authAction">Masuk</button><button class="btn alt" id="forgot">Lupa kata sandi</button></div>
 </div>
 <div id="authMessage" class="note hidden"></div><div class="rule"></div><button id="editConfig" class="btn alt small">Ubah konfigurasi database</button></section>
-<section id="appCard" class="card hidden"><div class="topline"><div><h2>Ruang kerja SIKOKURI</h2><div class="muted small" id="userEmail"></div></div><div class="row" style="flex:0 0 auto"><button class="btn alt" id="refresh">Muat ulang</button><button class="btn alt" id="switchRole">Pilih peran</button><button class="btn danger" id="logout">Keluar</button></div></div>
+<section id="appCard" class="card hidden"><div class="topline"><div><h2>Ruang kerja SIKOKURI</h2><div class="muted small" id="userEmail"></div></div><div class="row" style="flex:0 0 auto"><button class="btn alt" id="refresh">Muat ulang</button><button class="btn danger" id="logout">Keluar</button></div></div>
 <div id="globalMessage" class="note hidden"></div>
-<section id="roleChooser" class="hidden">
-<h3>Selamat datang di SIKOKURI</h3>
-<p class="muted">Pilih jalur sesuai tugas Bapak/Ibu. Pilihan ini menentukan alur masuk, sedangkan hak akses tetap diverifikasi oleh sistem.</p>
-<div class="role-grid">
-<button type="button" class="role-card" data-role-choice="head"><span class="role-icon">🏫</span><b>Kepala Madrasah</b><span>Membuat ruang madrasah atau membuka ruang yang sudah dikelola.</span></button>
-<button type="button" class="role-card" data-role-choice="teacher"><span class="role-icon">📘</span><b>Guru</b><span>Bergabung ke madrasah menggunakan kode undangan Guru.</span></button>
-<button type="button" class="role-card" data-role-choice="supervisor"><span class="role-icon">📋</span><b>Pengawas Madrasah</b><span>Bergabung menggunakan kode undangan khusus Pengawas.</span></button>
-</div>
-<p class="small muted">Jangan memilih peran berdasarkan keinginan saja. Peran Guru dan Pengawas harus sesuai dengan undangan dari Kepala Madrasah.</p>
+<section id="platformAdminPanel" class="card hidden">
+  <h3>Persetujuan Pengawas SIKOKURI</h3>
+  <p class="muted">Pengelola sistem mengesahkan Pengawas satu kali. Setelah disahkan, Pengawas dapat mengakses semua madrasah tanpa kode undangan dari setiap sekolah.</p>
+  <div id="pendingSupervisorList"><p class="muted">Memuat pendaftar Pengawas…</p></div>
+</section>
+<section id="supervisorPendingView" class="card hidden">
+  <h3>Akun Pengawas menunggu pengesahan</h3>
+  <p>Email Bapak/Ibu sudah terverifikasi. Akun sedang menunggu pengesahan pengelola sistem SIKOKURI.</p>
+  <p class="muted">Setelah disahkan satu kali, akun Pengawas dapat melihat dokumen dan anggota seluruh madrasah yang terdaftar. Tidak perlu kode undangan dari setiap Kepala Madrasah.</p>
 </section>
 <section id="roleFlow" class="card hidden">
-<div class="topline"><div><span class="pill" id="selectedRoleLabel">Peran</span><p class="muted small" id="selectedRoleHelp"></p></div><button type="button" class="btn alt" id="backToRoles">Ganti peran</button></div>
+<div class="topline"><div><span class="pill" id="selectedRoleLabel">Peran tetap</span><p class="muted small" id="selectedRoleHelp"></p></div></div>
 <div id="headFlow" class="hidden">
 <h3>Buat ruang madrasah</h3>
 <p class="muted">Pembuat ruang baru otomatis menjadi Kepala Madrasah pada ruang tersebut.</p>
@@ -221,67 +221,110 @@ $("authAction").onclick=async()=>{
  }catch(e){msg("authMessage",e.message||"Permintaan autentikasi gagal.","error")}finally{$("authAction").disabled=false}
 };
 $("forgot").onclick=async()=>{const email=$("email").value.trim();if(!email)return msg("authMessage","Isi email terlebih dahulu.","error");const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});msg("authMessage",error?error.message:"Tautan pemulihan kata sandi dikirim bila email terdaftar.",error?"error":"")};
-$("logout").onclick=async()=>{await supabase.auth.signOut();currentUser=null;memberships=[];selectedRole=null;localStorage.removeItem("sikokuri_pending_role");$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()};
-$("refresh").onclick=async()=>{const role=selectedRole;await loadWorkspace();if(role)await openRole(role)};
-$("switchRole").onclick=showRoleChooser;
-$("backToRoles").onclick=showRoleChooser;
-document.querySelectorAll("[data-role-choice]").forEach(button=>button.addEventListener("click",()=>openRole(button.dataset.roleChoice)));
+$("logout").onclick=async()=>{await supabase.auth.signOut();currentUser=null;memberships=[];activeMembership=null;selectedRole=null;localStorage.removeItem("sikokuri_pending_role");$("appCard").classList.add("hidden");$("authCard").classList.remove("hidden");showAuthRolePicker()};
+$("refresh").onclick=loadWorkspace;
 async function loadWorkspace(){
  if(!currentUser||!supabase)return;
- $("authCard").classList.add("hidden");$("appCard").classList.remove("hidden");$("userEmail").textContent=currentUser.email||"Pengguna masuk";
+ $("authCard").classList.add("hidden");
+ $("appCard").classList.remove("hidden");
+ $("userEmail").textContent=currentUser.email||"Pengguna masuk";
+ $("workspace").classList.add("hidden");
+ $("roleFlow").classList.add("hidden");
+ $("supervisorPendingView").classList.add("hidden");
  try{
-  const {data,error}=await supabase.from("madrasah_memberships").select("id,madrasah_id,role,status").eq("user_id",currentUser.id).eq("status","active");
-  if(error)throw error;
+  const {data:profileRows,error:profileError}=await supabase.rpc("get_my_access_profile");
+  if(profileError)throw profileError;
+  const access=Array.isArray(profileRows)?profileRows[0]:profileRows;
+  if(!access||!["head","teacher","supervisor"].includes(access.registration_role))
+    throw new Error("Peran akun belum tercatat. Hubungi pengelola SIKOKURI.");
+
+  const role=access.registration_role;
+  selectedRole=role;
+  localStorage.setItem("sikokuri_pending_role",role);
+
+  const {data:memberRows,error:memberError}=await supabase.from("madrasah_memberships")
+    .select("id,madrasah_id,role,status").eq("user_id",currentUser.id).eq("status","active");
+  if(memberError)throw memberError;
   memberships=[];
-  for(const m of data||[]){const q=await supabase.from("madrasahs").select("id,name,level,nsm,address").eq("id",m.madrasah_id).single();if(!q.error)memberships.push({...m,madrasah:q.data})}
-  $("roleChooser").classList.add("hidden");
-  $("roleFlow").classList.add("hidden");
+  for(const m of memberRows||[]){
+    const q=await supabase.from("madrasahs").select("id,name,level,nsm,address").eq("id",m.madrasah_id).single();
+    if(!q.error)memberships.push({...m,madrasah:q.data});
+  }
+
+  const isPlatformAdmin=!!access.is_platform_admin;
+  $("platformAdminPanel").classList.toggle("hidden",!isPlatformAdmin);
+  if(isPlatformAdmin)await loadPendingSupervisorApprovals();
+
+  if(role==="supervisor"){
+    if(access.access_status!=="active_global"){
+      $("supervisorPendingView").classList.remove("hidden");
+      $("globalMessage").classList.add("hidden");
+      return;
+    }
+    const {data:schoolRows,error:schoolError}=await supabase.from("madrasahs")
+      .select("id,name,level,nsm,address").order("name");
+    if(schoolError)throw schoolError;
+    memberships=(schoolRows||[]).map(school=>({
+      id:"global-"+school.id,
+      madrasah_id:school.id,
+      role:"supervisor",
+      status:"active",
+      madrasah:school
+    }));
+    if(!memberships.length){
+      msg("globalMessage","Akun Pengawas pusat sudah aktif. Belum ada madrasah yang terdaftar di SIKOKURI.","");
+      return;
+    }
+    populateSchoolSelect(memberships);
+    $("schoolSelect").value=memberships[0].madrasah_id;
+    $("workspace").classList.remove("hidden");
+    await chooseSchool(memberships[0].madrasah_id);
+    return;
+  }
+
+  memberships=memberships.filter(m=>m.role===role);
+  if(memberships.length){
+    populateSchoolSelect(memberships);
+    $("schoolSelect").value=memberships[0].madrasah_id;
+    $("workspace").classList.remove("hidden");
+    await chooseSchool(memberships[0].madrasah_id);
+  }else{
+    $("roleFlow").classList.remove("hidden");
+    $("headFlow").classList.toggle("hidden",role!=="head");
+    $("inviteFlow").classList.toggle("hidden",role!=="teacher");
+    const labels={head:"Kepala Madrasah",teacher:"Guru"};
+    $("selectedRoleLabel").textContent="Peran tetap: "+labels[role];
+    $("selectedRoleHelp").textContent=role==="head"
+      ?"Buat ruang untuk madrasah yang Bapak/Ibu pimpin."
+      :"Masukkan kode undangan Guru yang diberikan Kepala Madrasah.";
+    $("inviteFlowHeading").textContent="Gabung sebagai Guru";
+    $("inviteFlowDescription").textContent="Masukkan kode undangan Guru dari Kepala Madrasah.";
+  }
+  $("globalMessage").classList.add("hidden");
+ }catch(e){
   $("workspace").classList.add("hidden");
-  clearMsg("globalMessage");
-  const registeredRole=currentUser?.user_metadata?.registration_role;
-  const storedRole=localStorage.getItem("sikokuri_pending_role");
-  const role=["head","teacher","supervisor"].includes(registeredRole)?registeredRole:(
-    ["head","teacher","supervisor"].includes(storedRole)?storedRole:selectedRole
-  );
-  if(role&&["head","teacher","supervisor"].includes(role)){
-    selectedRole=role;
-    localStorage.setItem("sikokuri_pending_role",role);
-    await openRole(role);
-  }else showRoleChooser();
- }catch(e){msg("globalMessage","Belum dapat memuat ruang kerja: "+e.message,"error")}
+  msg("globalMessage","Belum dapat memuat ruang kerja: "+e.message,"error");
+ }
 }
-function showRoleChooser(){
- selectedRole=null;
- localStorage.removeItem("sikokuri_pending_role");
- $("roleChooser").classList.remove("hidden");
- $("roleFlow").classList.add("hidden");
- $("workspace").classList.add("hidden");
- clearMsg("globalMessage");
-}
-async function openRole(role){
- if(!["head","teacher","supervisor"].includes(role))return;
- selectedRole=role;
- localStorage.setItem("sikokuri_pending_role",role);
- $("roleChooser").classList.add("hidden");
- $("roleFlow").classList.add("hidden");
- $("workspace").classList.add("hidden");
- clearMsg("globalMessage");
- const matches=memberships.filter(m=>m.role===role);
- if(matches.length){
-  populateSchoolSelect(matches);
-  $("schoolSelect").value=matches[0].madrasah_id;
-  $("workspace").classList.remove("hidden");
-  await chooseSchool(matches[0].madrasah_id);
+async function loadPendingSupervisorApprovals(){
+ const {data,error}=await supabase.rpc("list_pending_global_supervisors");
+ if(error){$("pendingSupervisorList").textContent=error.message;return}
+ if(!data?.length){
+  $("pendingSupervisorList").innerHTML='<p class="muted">Tidak ada pendaftar Pengawas yang menunggu pengesahan.</p>';
   return;
  }
- $("roleFlow").classList.remove("hidden");
- $("headFlow").classList.toggle("hidden",role!=="head");
- $("inviteFlow").classList.toggle("hidden",role==="head");
- const labels={head:"Kepala Madrasah",teacher:"Guru",supervisor:"Pengawas Madrasah"};
- $("selectedRoleLabel").textContent=labels[role];
- $("selectedRoleHelp").textContent=role==="head"?"Buat ruang baru untuk madrasah yang Bapak/Ibu pimpin.":role==="teacher"?"Masukkan kode undangan Guru yang diberikan Kepala Madrasah.":"Masukkan kode undangan Pengawas yang diberikan Kepala Madrasah.";
- $("inviteFlowHeading").textContent=role==="teacher"?"Gabung sebagai Guru":"Gabung sebagai Pengawas";
- $("inviteFlowDescription").textContent=role==="teacher"?"Gunakan kode undangan dengan peran Guru.":"Gunakan kode undangan khusus Pengawas Madrasah.";
+ $("pendingSupervisorList").innerHTML=data.map(p=>
+  '<div class="plan"><div class="topline"><div><b>'+safe(p.full_name||"Nama belum diisi")+'</b><p>'+safe(p.email)+' · Mendaftar '+safe(new Date(p.registered_at).toLocaleDateString("id-ID"))+'</p></div><button class="btn small" data-approve-supervisor="'+safe(p.user_id)+'">Sahkan Pengawas</button></div></div>'
+ ).join("");
+ document.querySelectorAll("[data-approve-supervisor]").forEach(button=>{
+  button.onclick=async()=>{
+   button.disabled=true;
+   const {error:approveError}=await supabase.rpc("approve_global_supervisor",{p_user_id:button.dataset.approveSupervisor});
+   if(approveError){button.disabled=false;msg("globalMessage",approveError.message,"error");return}
+   msg("globalMessage","Akun Pengawas berhasil disahkan sebagai Pengawas pusat.","");
+   await loadPendingSupervisorApprovals();
+  };
+ });
 }
 function populateSchoolSelect(list=memberships){$("schoolSelect").innerHTML=list.map(m=>'<option value="'+safe(m.madrasah_id)+'">'+safe(m.madrasah.name)+' ('+safe(m.madrasah.level)+')</option>').join("")}
 $("schoolSelect").onchange=()=>chooseSchool($("schoolSelect").value);
@@ -294,16 +337,16 @@ $("createSchool").onclick=async()=>{
  const {data,error}=await supabase.rpc("create_madrasah",{p_name:name,p_level:$("newSchoolLevel").value,p_nsm:$("newSchoolNsm").value.trim()||null,p_address:$("newSchoolAddress").value.trim()||null});
  if(error)return msg("globalMessage",error.message,"error");
  msg("globalMessage","Ruang madrasah berhasil dibuat. Akun ini menjadi Kepala Madrasah.","");
- await loadWorkspace();await openRole("head");
+ await loadWorkspace();
 };
 $("joinSchool").onclick=async()=>{
- if(!["teacher","supervisor"].includes(selectedRole))return msg("globalMessage","Pilih jalur Guru atau Pengawas terlebih dahulu.","error");
+ if(selectedRole!=="teacher")return msg("globalMessage","Hanya akun yang terdaftar sebagai Guru yang dapat menggunakan kode undangan ini.","error");
  const code=$("joinCode").value.trim();if(!code)return msg("globalMessage","Masukkan kode undangan.","error");
  const {data,error}=await supabase.rpc("join_by_invite",{p_code:code,p_expected_role:selectedRole});
  if(error)return msg("globalMessage",error.message,"error");
  $("joinCode").value="";
- msg("globalMessage","Berhasil bergabung ke madrasah sebagai "+(selectedRole==="teacher"?"Guru":"Pengawas")+".","");
- await loadWorkspace();await openRole(selectedRole);
+ msg("globalMessage","Berhasil bergabung ke madrasah sebagai Guru.","");
+ await loadWorkspace();
 };
 function collectPayload(){return {theme:$("planTheme").value.trim(),dimensions:$("planDimensions").value.trim(),goals:$("planGoals").value.trim(),time:$("planTime").value.trim(),assessment:$("planAssessment").value.trim(),activities:$("planActivities").value.trim()}}
 function clearEditor(){$("planId").value="";$("planTitle").value="";$("planYear").value="";$("planTheme").value="";$("planDimensions").value="";$("planGoals").value="";$("planTime").value="";$("planAssessment").value="";$("planActivities").value="";$("editorHeading").textContent="Buat dokumen perencanaan";selectedPlanId=null}
@@ -336,7 +379,7 @@ async function loadEvents(id){const {data,error}=await supabase.from("plan_event
 function randomCode(){const b=new Uint8Array(24);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")}
 $("makeInvite").onclick=async()=>{const code=randomCode(),days=Number($("inviteExpiry").value),expires=new Date(Date.now()+days*86400000).toISOString(),role=$("inviteRole").value;const {error}=await supabase.rpc("create_madrasah_invite",{p_madrasah_id:activeMembership.madrasah_id,p_role:role,p_code:code,p_expires_at:expires});if(error)return msg("globalMessage",error.message,"error");$("inviteCodeOut").textContent=code;$("inviteResult").classList.remove("hidden");msg("globalMessage","Kode undangan dibuat. Bagikan dengan aman kepada satu orang yang dituju.","")};
 $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText($("inviteCodeOut").textContent);msg("globalMessage","Kode undangan disalin.","")}catch{msg("globalMessage","Salin kode secara manual.","error")}};
-async function loadMembers(){if(!activeMembership)return;if(activeMembership.role!=="head"){$("memberList").innerHTML='<p class="muted">Daftar lengkap anggota hanya dapat dilihat kepala madrasah.</p>';return}const {data,error}=await supabase.rpc("list_madrasah_members",{p_madrasah_id:activeMembership.madrasah_id});if(error){$("memberList").textContent=error.message;return}$("memberList").innerHTML=(data||[]).map(m=>'<div class="plan"><b>'+safe(m.full_name||"Nama belum diisi")+'</b><p>'+safe(roleName(m.role))+' · ID pengguna: '+safe(String(m.user_id).slice(0,8))+'… · Bergabung: '+safe(new Date(m.created_at).toLocaleDateString("id-ID"))+'</p></div>').join("")||'<p class="muted">Belum ada anggota.</p>'}
+async function loadMembers(){if(!activeMembership)return;if(!["head","supervisor"].includes(activeMembership.role)){$("memberList").innerHTML='<p class="muted">Daftar anggota tidak tersedia untuk peran ini.</p>';return}const {data,error}=await supabase.rpc("list_madrasah_members",{p_madrasah_id:activeMembership.madrasah_id});if(error){$("memberList").textContent=error.message;return}$("memberList").innerHTML=(data||[]).map(m=>'<div class="plan"><b>'+safe(m.full_name||"Nama belum diisi")+'</b><p>'+safe(roleName(m.role))+' · ID pengguna: '+safe(String(m.user_id).slice(0,8))+'… · Bergabung: '+safe(new Date(m.created_at).toLocaleDateString("id-ID"))+'</p></div>').join("")||'<p class="muted">Belum ada anggota.</p>'}
 // Publishable key is designed for browser use; table access remains protected by RLS.
 const DEFAULT_CONFIG={url:"https://fmrzlprentdpehjgembm.supabase.co",key:"sb_publishable_oAo9WElVW0z71i0dPmW1bQ_H2Etxpgu"};
 const saved=config()||DEFAULT_CONFIG;
