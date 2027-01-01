@@ -45,6 +45,10 @@ create table if not exists private.registration_intents (
 );
 alter table private.registration_intents enable row level security;
 revoke all on table private.registration_intents from public,anon,authenticated;
+drop policy if exists registration_intents_deny_direct_access on private.registration_intents;
+create policy registration_intents_deny_direct_access
+on private.registration_intents for all to anon,authenticated
+using(false) with check(false);
 -- Preserve existing accounts with one unambiguous active role.
 insert into private.registration_intents(user_id,selected_role)
 select m.user_id,min(m.role::text)::public.member_role
